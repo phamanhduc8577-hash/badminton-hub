@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
@@ -10,7 +10,7 @@ import { PageLoader } from '../components/PageLoader'
 import { useToast } from '../components/ToastProvider'
 import { durationHours, formatSessionDateTime, formatVnTime, parseServerDateTime } from '../lib/dateUtils'
 import { getEffectiveSessionStatus, isSessionClosed, SESSION_STATUS_LABEL } from '../lib/sessionStatus'
-import { baseFee, formatMoney, hasTwoHourPrice, resolveRequiresDeposit, resolveViewerPricing } from '../lib/pricing'
+import { baseFee, formatMoney, resolveRequiresDeposit, resolveViewerPricing } from '../lib/pricing'
 import {
   MapPin,
   Users,
@@ -55,21 +55,12 @@ export const SessionDetailView: React.FC = () => {
   const [showJoinOptionModal, setShowJoinOptionModal] = useState(false)
   const [selectedDurationHours, setSelectedDurationHours] = useState<number | undefined>(undefined)
   const [selectedSlotWindow, setSelectedSlotWindow] = useState<string>('FULL')
-  const [showCheckinModal, setShowCheckinModal] = useState(false)
   const [showPaymentQrModal, setShowPaymentQrModal] = useState<string | null>(null)
   const [showCashNoticeModal, setShowCashNoticeModal] = useState(false)
   const [depositQrData, setDepositQrData] = useState<{ qrUrl: string; participant: Participant } | null>(null)
   const [depositQrLoading, setDepositQrLoading] = useState(false)
   const [paymentPending, setPaymentPending] = useState<'VIETQR' | 'CASH' | null>(null)
   const [reconcilingId, setReconcilingId] = useState<number | null>(null)
-
-  // Checkin states
-  const [checkinTokenInput, setCheckinTokenInput] = useState('')
-  const [checkinDurationHours, setCheckinDurationHours] = useState<number | undefined>(undefined)
-  const [checkinError, setCheckinError] = useState('')
-  const [checkinSuccess, setCheckinSuccess] = useState(false)
-  const [checkinSubmitting, setCheckinSubmitting] = useState(false)
-  const tokenHandledRef = useRef(false)
 
   const findMyParticipant = (s: SessionItem | undefined) =>
     s?.participants?.find((p) => (user?.id && p.userId === user.id) || (user?.phone && p.phone === user.phone))
@@ -276,86 +267,14 @@ export const SessionDetailView: React.FC = () => {
     },
   })
 
-  // Điểm danh xong: số buổi, phần thưởng chuyên cần, lịch điểm danh và danh sách ca đều thay đổi
-  const invalidateAfterCheckin = () => {
-    queryClient.invalidateQueries({ queryKey: ['session', id] })
-    queryClient.invalidateQueries({ queryKey: ['sessions'] })
-    queryClient.invalidateQueries({ queryKey: ['my-profile'] })
-    queryClient.invalidateQueries({ queryKey: ['loyalty-rewards'] })
-    queryClient.invalidateQueries({ queryKey: ['attendance-history'] })
-    queryClient.invalidateQueries({ queryKey: ['leaderboards'] })
-  }
-
-  // Instant Token Checkin (No GPS friction). Trả về thông báo lỗi (nếu có) để nơi gọi xử lý tiếp.
-  const handleCheckinSubmit = async (tokenToUse?: string): Promise<{ ok: boolean; error?: string }> => {
-    const tokenVal = (tokenToUse || checkinTokenInput).trim().toUpperCase()
-    setCheckinError('')
-    if (!tokenVal) {
-      const msg = 'Vui lòng nhập hoặc quét mã Token điểm danh!'
-      setCheckinError(msg)
-      return { ok: false, error: msg }
-    }
-
-    setCheckinSubmitting(true)
-    try {
-      await api.post(`/sessions/${id}/checkin`, {
-        token: tokenVal,
-        durationHours: checkinDurationHours,
-      })
-      setCheckinSuccess(true)
-      showToast('Điểm danh thành công! Chúc bạn chơi vui vẻ 🏸', 'success')
-      invalidateAfterCheckin()
-      return { ok: true }
-    } catch (err: any) {
-      const msg = getErrorMessage(err, 'Điểm danh thất bại!')
-      setCheckinError(msg)
-      return { ok: false, error: msg }
-    } finally {
-      setCheckinSubmitting(false)
-    }
-  }
-
-  // Auto handle URL token parameter (?token=4ECDACC6 or /sessions/1?token=4ECDACC6)
-  // Xử lý đúng 1 lần (ref) rồi xóa ?token= khỏi URL: tải lại dữ liệu / quay lại app không mở lại popup.
+  // Dọn dẹp token URL cũ nếu người dùng truy cập từ link cũ
   useEffect(() => {
-    const tokenFromUrl = searchParams.get('token')
-    if (!tokenFromUrl || !session || tokenHandledRef.current) return
-    const cleanToken = tokenFromUrl.trim().toUpperCase()
-
-    // If user not logged in yet, prompt and redirect to login preserving token
-    if (!user) {
-      tokenHandledRef.current = true
-      showToast('Vui lòng đăng nhập để hoàn tất điểm danh ca đánh này!', 'info')
-      navigate(`/login?redirect=${encodeURIComponent(`/sessions/${id}?token=${cleanToken}`)}`)
-      return
+    if (searchParams.has('token')) {
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('token')
+      setSearchParams(nextParams, { replace: true })
     }
-
-    tokenHandledRef.current = true
-    const nextParams = new URLSearchParams(searchParams)
-    nextParams.delete('token')
-    setSearchParams(nextParams, { replace: true })
-
-    const currentUserParticipant = findMyParticipant(session)
-    if (currentUserParticipant?.checkinStatus === 'CHECKED_IN') {
-      showToast('Bạn đã điểm danh ca này rồi!', 'info')
-      return
-    }
-
-    setCheckinTokenInput(cleanToken)
-    setShowCheckinModal(true)
-
-    // If user is already registered in this session and hasn't checked in yet, auto-trigger checkin
-    if (currentUserParticipant) {
-      handleCheckinSubmit(cleanToken)
-    }
-  }, [searchParams, session, user])
-
-  // Mở form nhập mã điểm danh
-  const openManualCheckin = (errorMessage?: string) => {
-    setCheckinSuccess(false)
-    setCheckinError(errorMessage || '')
-    setShowCheckinModal(true)
-  }
+  }, [searchParams, setSearchParams])
 
   const handleOpenDepositQr = async (participant: Participant) => {
     if (depositQrLoading) return
@@ -513,11 +432,6 @@ export const SessionDetailView: React.FC = () => {
   const isUserParticipant = findMyParticipant(session)
   const isPendingDeposit = isUserParticipant && Number(isUserParticipant.depositAmount) > 0 && isUserParticipant.depositStatus !== 'PAID'
   const isCheckedIn = isUserParticipant?.checkinStatus === 'CHECKED_IN'
-  // "Chỉ đánh 2 tiếng" lúc điểm danh chỉ có tác dụng khi ca có giá 2h cho hạng + giới tính của lượt này và chưa thanh toán
-  const canChooseTwoHoursAtCheckin =
-    !!isUserParticipant &&
-    isUserParticipant.paymentStatus !== 'PAID' &&
-    hasTwoHourPrice(session, !isUserParticipant.isGuest, isUserParticipant.gender)
   // Chỉ trừ cọc khi Host đã xác nhận nhận cọc (khớp remainingAmount do server tính)
   const depositDeducted =
     !!isUserParticipant && isUserParticipant.depositStatus === 'PAID' && Number(isUserParticipant.depositAmount) > 0
@@ -881,27 +795,23 @@ export const SessionDetailView: React.FC = () => {
                 </div>
               ) : isUserParticipant ? (
                 <div className="space-y-3">
-                  {/* Trạng thái điểm danh & nút checkin nếu chưa đến */}
+                  {/* Trạng thái điểm danh tại sân */}
                   {isCheckedIn ? (
-                    <div className="w-full py-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold rounded-xl text-center flex items-center justify-center gap-2 text-sm shadow-sm">
+                    <div className="w-full py-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold rounded-xl text-center flex items-center justify-center gap-2 text-sm shadow-2xs">
                       <CheckCircle2 size={18} className="text-emerald-600" />
                       <span>Đã điểm danh lúc {checkinTimeLabel}</span>
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl text-xs text-indigo-900 flex items-center justify-between">
-                        <span className="font-semibold">Bạn đã đăng ký slot thành công!</span>
-                        <span className="font-bold text-[11px] px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-md">
-                          Chưa điểm danh
+                    <div className="p-3.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-xs text-slate-700 flex items-center justify-between shadow-2xs">
+                      <div className="flex items-center gap-2 min-w-0 pr-2">
+                        <Clock size={15} className="text-amber-500 shrink-0" />
+                        <span className="font-medium text-slate-800 truncate">
+                          Đã đăng ký slot thành công · Host sẽ điểm danh khi bạn đến sân
                         </span>
                       </div>
-                      <button
-                        onClick={() => openManualCheckin()}
-                        className="w-full min-h-11 py-3 bg-slate-900 hover:bg-slate-800 font-bold text-white rounded-xl flex items-center justify-center gap-2 text-sm sm:text-xs transition active:scale-95 shadow-sm"
-                      >
-                        <QrCode size={16} />
-                        <span>Nhập mã Token điểm danh</span>
-                      </button>
+                      <span className="font-bold text-[11px] px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-md shrink-0">
+                        Chưa đến sân
+                      </span>
                     </div>
                   )}
 
@@ -1221,126 +1131,6 @@ export const SessionDetailView: React.FC = () => {
               </p>
             </div>
           </>
-        )}
-      </BottomSheet>
-
-      {/* Manual Check-in Modal */}
-      <BottomSheet
-        open={showCheckinModal}
-        onClose={() => {
-          setShowCheckinModal(false)
-          setCheckinSuccess(false)
-        }}
-        labelledBy="manual-checkin-title"
-        bodyClassName="space-y-4"
-        footer={
-          checkinSuccess ? (
-            <button
-              onClick={() => {
-                setShowCheckinModal(false)
-                setCheckinSuccess(false)
-              }}
-              className="w-full min-h-11 py-2.5 bg-slate-900 text-white font-bold text-sm sm:text-xs rounded-xl"
-            >
-              Xác nhận
-            </button>
-          ) : (
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowCheckinModal(false)}
-                className="flex-1 min-h-11 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-xs rounded-xl"
-              >
-                Hủy
-              </button>
-              <button
-                disabled={checkinSubmitting || !checkinTokenInput}
-                aria-busy={checkinSubmitting}
-                onClick={() => handleCheckinSubmit()}
-                className="flex-1 min-h-11 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-xs rounded-xl shadow-sm flex items-center justify-center gap-2"
-              >
-                {checkinSubmitting && spinner}
-                <span>{checkinSubmitting ? 'Đang xác nhận...' : 'Xác nhận'}</span>
-              </button>
-            </div>
-          )
-        }
-      >
-        <div className="text-center px-8">
-          <h3 id="manual-checkin-title" className="font-black text-base text-slate-900">Điểm danh 1-Chạm</h3>
-          <p className="text-xs text-slate-600 mt-1">
-            Nhập hoặc quét mã Token hiển thị trên màn hình Host
-          </p>
-        </div>
-
-        {checkinSuccess ? (
-          <div className="py-4 text-center space-y-3">
-            <CheckCircle2 size={44} className="text-emerald-600 mx-auto" />
-            <h4 className="font-bold text-sm text-emerald-800">Điểm danh thành công!</h4>
-          </div>
-        ) : (
-          <div className="space-y-3.5">
-            {checkinError && (
-              <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2 font-medium">
-                <AlertCircle size={15} className="shrink-0" />
-                <span>{checkinError}</span>
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="checkin-token-input" className="block text-xs font-bold text-slate-700 mb-1.5">
-                Mã Token (8 ký tự)
-              </label>
-              <input
-                id="checkin-token-input"
-                type="text"
-                maxLength={8}
-                placeholder="VD: A1B2C3D4"
-                autoCapitalize="characters"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="go"
-                value={checkinTokenInput}
-                onChange={(e) => setCheckinTokenInput(e.target.value.toUpperCase())}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && checkinTokenInput && !checkinSubmitting) handleCheckinSubmit()
-                }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-center text-lg font-mono font-bold text-slate-900 focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-
-            {canChooseTwoHoursAtCheckin && (
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Thời lượng bạn chơi hôm nay
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCheckinDurationHours(undefined)}
-                    className={`min-h-11 py-2 px-2 rounded-xl font-bold text-sm sm:text-xs border transition ${
-                      checkinDurationHours === undefined
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                        : 'bg-slate-50 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    Toàn bộ ca
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCheckinDurationHours(2.0)}
-                    className={`min-h-11 py-2 px-2 rounded-xl font-bold text-sm sm:text-xs border transition ${
-                      checkinDurationHours === 2.0
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                        : 'bg-slate-50 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    Chỉ đánh 2 Tiếng
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
         )}
       </BottomSheet>
 

@@ -82,37 +82,21 @@ const renderWith = (session: unknown) => {
   )
 }
 
-const openManualCheckin = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /Nhập mã Token/i }))
-  return screen.findByRole('dialog', { name: /Điểm danh 1-Chạm/i })
-}
-
-describe('SessionDetailView - tiền & điểm danh 2h (đợt 2)', () => {
+describe('SessionDetailView - tiền & trạng thái điểm danh tại sân', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useAuthStore.getState().setAuth(me as any, 'tok')
   })
 
-  it('ẩn lựa chọn "Chỉ đánh 2 Tiếng" khi ca không có giá 2h', async () => {
-    renderWith(buildSession({}))
-    const dialog = await openManualCheckin()
-    expect(within(dialog).queryByRole('button', { name: /Chỉ đánh 2 Tiếng/i })).not.toBeInTheDocument()
+  it('hiển thị thông báo chờ Host điểm danh khi người chơi chưa check-in tại sân', async () => {
+    renderWith(buildSession({ checkinStatus: 'PENDING' }))
+    expect(await screen.findByText(/Host sẽ điểm danh khi bạn đến sân/i)).toBeInTheDocument()
+    expect(screen.getByText('Chưa đến sân')).toBeInTheDocument()
   })
 
-  it('ẩn lựa chọn 2h khi ca chỉ có giá 2h của hạng khác (thành viên) mà mình là vãng lai', async () => {
-    renderWith(buildSession({}, { memberMalePrice2h: 35000, memberFemalePrice2h: 30000 }))
-    const dialog = await openManualCheckin()
-    expect(within(dialog).queryByRole('button', { name: /Chỉ đánh 2 Tiếng/i })).not.toBeInTheDocument()
-  })
-
-  it('hiện lựa chọn 2h khi ca có giá 2h đúng hạng và gửi durationHours=2', async () => {
-    ;(api.post as any).mockResolvedValue({ data: {} })
-    renderWith(buildSession({}, { guestMalePrice2h: 45000, guestFemalePrice2h: 38000 }))
-    const dialog = await openManualCheckin()
-    fireEvent.click(within(dialog).getByRole('button', { name: /Chỉ đánh 2 Tiếng/i }))
-    fireEvent.change(within(dialog).getByLabelText(/Mã Token/i), { target: { value: 'abcd1234' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Xác nhận$/ }))
-    expect(api.post).toHaveBeenCalledWith('/sessions/5/checkin', { token: 'ABCD1234', durationHours: 2 })
+  it('hiển thị trạng thái đã điểm danh khi Host đã xác nhận', async () => {
+    renderWith(buildSession({ checkinStatus: 'CHECKED_IN', checkinAt: '2026-11-29T08:30:00' }))
+    expect(await screen.findByText(/Đã điểm danh lúc/i)).toBeInTheDocument()
   })
 
   it('cọc chưa được Host xác nhận: KHÔNG hiện dòng khấu trừ cọc, tiền thu theo remainingAmount từ server', async () => {

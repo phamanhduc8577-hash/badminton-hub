@@ -54,6 +54,7 @@ import {
   Settings2,
   ChevronDown,
   QrCode,
+  Copy,
   Loader2,
 } from 'lucide-react'
 
@@ -254,11 +255,17 @@ export const HostDashboardView: React.FC = () => {
 
   const currentCourtName = courtList[activeCourtIndex] || courtList[0] || 'Sân 1'
 
-  // Checkin Direct URL for QR code (Scannable via Camera or Zalo)
-  const checkinDirectUrl = useMemo(() => {
-    if (!session?.id || !session?.checkinToken) return ''
-    return `${window.location.origin}/sessions/${session.id}?token=${session.checkinToken}`
-  }, [session?.id, session?.checkinToken])
+  // Direct URL for session registration (Scannable via Camera or Zalo for new guests at court)
+  const sessionDirectUrl = useMemo(() => {
+    if (!session?.id) return ''
+    return `${window.location.origin}/sessions/${session.id}`
+  }, [session?.id])
+
+  const handleCopySessionLink = () => {
+    if (!sessionDirectUrl) return
+    navigator.clipboard.writeText(sessionDirectUrl)
+    showToast('Đã sao chép liên kết ca đánh!', 'success')
+  }
 
   // Current draft for the selected court
   const currentDraft = useMemo<CourtDraft>(
@@ -1068,32 +1075,46 @@ export const HostDashboardView: React.FC = () => {
             </div>
           </div>
 
-          {/* Dynamic Token Quick Box */}
+          {/* QR Tham Gia Ca Đánh Cho Khách Tại Sân */}
           <div
-            className={`${showSessionDetails ? 'flex' : 'hidden'} md:flex items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm shrink-0`}
+            className={`${showSessionDetails ? 'flex' : 'hidden'} md:flex items-center gap-4 bg-slate-50/90 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs shrink-0`}
           >
             <button
               type="button"
               onClick={() => setShowQrModal(true)}
-              className="w-16 h-16 bg-white p-1.5 rounded-xl flex items-center justify-center cursor-pointer shadow border border-slate-200 hover:scale-105 transition shrink-0"
-              aria-label="Phóng to QR cho thành viên quét"
+              className="w-16 h-16 bg-white p-1.5 rounded-xl flex items-center justify-center cursor-pointer shadow-2xs border border-slate-200 hover:scale-105 transition shrink-0"
+              aria-label="Phóng to QR ca đánh cho khách quét"
+              title="Phóng to QR để khách quét tham gia ca"
             >
-              <QRCodeSVG value={checkinDirectUrl || session.checkinToken || 'NONE'} size={56} />
+              <QRCodeSVG value={sessionDirectUrl || 'NONE'} size={56} />
             </button>
 
             <div className="min-w-0">
-              <span className="text-[11px] text-slate-500 block font-bold">Mã điểm danh:</span>
-              <span className="text-2xl font-mono font-black text-slate-900 tracking-wider">{session.checkinToken}</span>
-              <p className="text-[11px] text-slate-500 font-medium leading-snug">
-                Thành viên tự điểm danh từ 30 phút trước giờ bắt đầu đến hết ca
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-3.5 bg-emerald-600 rounded-full" />
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">QR Tham gia ca</span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium leading-snug mt-1">
+                Khách mới quét Camera/Zalo để đăng ký slot tại sân
               </p>
-              <button
-                onClick={() => setShowQrModal(true)}
-                className="min-h-9 text-[11px] text-slate-900 hover:underline font-bold flex items-center gap-0.5"
-              >
-                <Maximize2 size={12} />
-                <span>Phóng to</span>
-              </button>
+              <div className="flex items-center gap-3 mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(true)}
+                  className="text-xs text-slate-900 hover:text-emerald-700 font-bold flex items-center gap-1 transition"
+                >
+                  <Maximize2 size={12} />
+                  <span>Phóng to</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySessionLink}
+                  className="text-xs text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1 transition"
+                >
+                  <Copy size={12} />
+                  <span>Copy link</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2168,17 +2189,27 @@ export const HostDashboardView: React.FC = () => {
         )}
       </BottomSheet>
 
-      {/* QR phóng to */}
-      <BottomSheet open={showQrModal} onClose={() => setShowQrModal(false)} title="Quét mã để điểm danh">
+      {/* QR phóng to tham gia ca */}
+      <BottomSheet open={showQrModal} onClose={() => setShowQrModal(false)} title="Mã QR tham gia ca đánh">
         <div className="text-center space-y-4 pb-2">
-          <div className="bg-white p-4 rounded-2xl shadow-inner border border-slate-200 inline-block">
-            <QRCodeSVG value={checkinDirectUrl || session.checkinToken || 'NONE'} size={240} />
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 inline-block">
+            <QRCodeSVG value={sessionDirectUrl || 'NONE'} size={240} />
           </div>
-          <div className="space-y-1">
-            <span className="text-3xl font-mono font-black text-slate-900 tracking-wider block">{session.checkinToken}</span>
-            <p className="text-sm sm:text-xs text-slate-500 font-medium">
-              Thành viên tự điểm danh từ 30 phút trước giờ bắt đầu đến hết ca. Quét bằng Camera / Zalo hoặc nhập mã.
+          <div className="space-y-2 max-w-sm mx-auto">
+            <h4 className="font-bold text-sm text-slate-900">Quét để mở trang ca đánh</h4>
+            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+              Khách mới đến sân chỉ cần mở Camera điện thoại hoặc Zalo quét mã QR để điền thông tin và bấm đăng ký slot ngay.
             </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleCopySessionLink}
+                className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 cursor-pointer"
+              >
+                <Copy size={14} />
+                <span>Sao chép liên kết ca đánh</span>
+              </button>
+            </div>
           </div>
         </div>
       </BottomSheet>
