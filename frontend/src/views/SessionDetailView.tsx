@@ -654,78 +654,155 @@ export const SessionDetailView: React.FC = () => {
             </div>
 
             {/* Pricing Matrix Banner */}
-            <div className="bg-slate-50/90 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                  <DollarSign size={15} className="text-slate-900" />
-                  <span>Bảng giá slot tham gia</span>
-                </h3>
+            <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-3.5">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-3.5 bg-emerald-600 rounded-full" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                    Bảng giá tham gia
+                  </h3>
+                </div>
                 {sessionHoursLabel !== null && (
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-900 text-white shadow-xs">
-                    ⏱️ Ca {sessionHoursLabel} Giờ
-                  </span>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                    <Clock size={13} className="text-slate-400 shrink-0" />
+                    <span>Ca {sessionHoursLabel} tiếng</span>
+                  </div>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {/* Thành viên CLB */}
                 <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs text-slate-900 font-bold uppercase tracking-wide">Thành viên CLB</span>
-                    <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Miễn cọc</span>
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <span className="text-xs text-slate-900 font-bold uppercase tracking-wide">
+                      Thành viên CLB
+                    </span>
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                      Miễn cọc
+                    </span>
                   </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-700 font-bold">Nam:</span>
-                      <span className="font-black text-slate-900 text-sm">{Number(session.memberMalePrice).toLocaleString()}đ</span>
+
+                  {/* Giá Full ca */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-slate-400">
+                      Full ca ({sessionHoursLabel || 3} tiếng)
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-700 font-bold">Nữ (Trợ giá):</span>
-                      <span className="font-black text-slate-900 text-sm">{Number(session.memberFemalePrice).toLocaleString()}đ</span>
-                    </div>
-                  </div>
-                  {member2h && (
-                    <div className="pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
-                      <span className="text-slate-800 font-bold block text-xs">Tùy chọn 2 tiếng:</span>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-700 font-bold">Nam:</span>
-                        <span className="font-black text-slate-900">{formatMoney(member2h.male)}</span>
+                    <div className="grid grid-cols-2 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100">
+                      <div>
+                        <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {Number(session.memberMalePrice).toLocaleString()}đ
+                        </span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-700 font-bold">Nữ (Trợ giá):</span>
-                        <span className="font-black text-slate-900">{formatMoney(member2h.female)}</span>
+                      <div className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <span className="text-[11px] text-slate-500 font-medium">Nữ</span>
+                          <span className="text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-1 py-0.2 rounded font-semibold">
+                            Trợ giá
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-slate-900">
+                          {Number(session.memberFemalePrice).toLocaleString()}đ
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tùy chọn 2 tiếng nếu có */}
+                  {member2h && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="text-[11px] font-medium text-slate-400">
+                        Đăng ký 2 tiếng
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100">
+                        <div>
+                          <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
+                          <span className="text-sm font-bold text-slate-900">
+                            {formatMoney(member2h.male)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-[11px] text-slate-500 font-medium">Nữ</span>
+                            <span className="text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-1 py-0.2 rounded font-semibold">
+                              Trợ giá
+                            </span>
+                          </div>
+                          <span className="text-sm font-bold text-slate-900">
+                            {formatMoney(member2h.female)}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
                 </div>
 
+                {/* Khách Vãng Lai */}
                 <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs text-slate-900 font-bold uppercase tracking-wide">Khách Vãng Lai</span>
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                    <span className="text-xs text-slate-900 font-bold uppercase tracking-wide">
+                      Khách Vãng Lai
+                    </span>
                     {Number(session.depositAmount) > 0 ? (
-                      <span className="text-xs text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Cọc {depositLabel} (lần đầu)</span>
+                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full">
+                        Cọc {depositLabel} (lần đầu)
+                      </span>
                     ) : (
-                      <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Miễn cọc</span>
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
+                        Miễn cọc
+                      </span>
                     )}
                   </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-700 font-bold">Nam:</span>
-                      <span className="font-black text-slate-900 text-sm">{Number(session.guestMalePrice).toLocaleString()}đ</span>
+
+                  {/* Giá Full ca */}
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-slate-400">
+                      Full ca ({sessionHoursLabel || 3} tiếng)
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-700 font-bold">Nữ (Trợ giá):</span>
-                      <span className="font-black text-slate-900 text-sm">{Number(session.guestFemalePrice).toLocaleString()}đ</span>
+                    <div className="grid grid-cols-2 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100">
+                      <div>
+                        <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
+                        <span className="text-sm font-bold text-slate-900">
+                          {Number(session.guestMalePrice).toLocaleString()}đ
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <span className="text-[11px] text-slate-500 font-medium">Nữ</span>
+                          <span className="text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-1 py-0.2 rounded font-semibold">
+                            Trợ giá
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-slate-900">
+                          {Number(session.guestFemalePrice).toLocaleString()}đ
+                        </span>
+                      </div>
                     </div>
                   </div>
+
+                  {/* Tùy chọn 2 tiếng nếu có */}
                   {guest2h && (
-                    <div className="pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
-                      <span className="text-slate-800 font-bold block text-xs">Tùy chọn 2 tiếng:</span>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-700 font-bold">Nam:</span>
-                        <span className="font-black text-slate-900">{formatMoney(guest2h.male)}</span>
+                    <div className="space-y-1.5 pt-1">
+                      <div className="text-[11px] font-medium text-slate-400">
+                        Đăng ký 2 tiếng
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-700 font-bold">Nữ (Trợ giá):</span>
-                        <span className="font-black text-slate-900">{formatMoney(guest2h.female)}</span>
+                      <div className="grid grid-cols-2 gap-2 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100">
+                        <div>
+                          <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
+                          <span className="text-sm font-bold text-slate-900">
+                            {formatMoney(guest2h.male)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <span className="text-[11px] text-slate-500 font-medium">Nữ</span>
+                            <span className="text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-1 py-0.2 rounded font-semibold">
+                              Trợ giá
+                            </span>
+                          </div>
+                          <span className="text-sm font-bold text-slate-900">
+                            {formatMoney(guest2h.female)}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1015,8 +1092,9 @@ export const SessionDetailView: React.FC = () => {
                               <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{phoneLabel}</span>
                             )}
                             {p.slotWindow && (
-                              <span className="text-xs font-bold text-slate-900 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded shrink-0">
-                                ⏱️ {p.slotWindow}
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-800 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md shrink-0">
+                                <Clock size={11} className="text-slate-400" />
+                                <span>{p.slotWindow}</span>
                               </span>
                             )}
                           </div>
