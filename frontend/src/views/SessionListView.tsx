@@ -713,12 +713,12 @@ export const SessionListView: React.FC = () => {
                 <div
                   key={session.id}
                   onClick={() => navigate(`/sessions/${session.id}`)}
-                  className={`bg-white rounded-3xl p-5 sm:p-6 cursor-pointer flex flex-col justify-between group relative transition-all duration-200 border-2 ${
+                  className={`bg-white rounded-2xl p-4 sm:p-5 cursor-pointer flex flex-col justify-between group relative transition-all duration-200 border ${
                     effectiveStatus === 'ACTIVE'
-                      ? 'border-emerald-500 shadow-[0_10px_30px_-5px_rgba(16,185,129,0.22)] ring-4 ring-emerald-500/10 hover:shadow-[0_16px_36px_-6px_rgba(16,185,129,0.3)] hover:-translate-y-0.5'
+                      ? 'border-emerald-500 shadow-sm hover:shadow-md'
                       : effectiveStatus === 'UPCOMING'
-                      ? 'border-slate-300/90 hover:border-slate-900 shadow-[0_8px_25px_-5px_rgba(15,23,42,0.1)] hover:shadow-[0_16px_35px_-6px_rgba(15,23,42,0.16)] hover:-translate-y-0.5'
-                      : 'border-slate-200/90 bg-slate-50/70 opacity-90 hover:opacity-100 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.06)] hover:border-slate-300'
+                      ? 'border-slate-200 hover:border-slate-400 shadow-2xs hover:shadow-sm'
+                      : 'border-slate-200 bg-slate-50/50 opacity-90'
                   }`}
                 >
                   <div className="space-y-3.5">
@@ -726,18 +726,18 @@ export const SessionListView: React.FC = () => {
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {session.isBookedByCurrentUser && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-xs">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white shadow-2xs">
                             <CheckCircle size={12} className="text-white" />
                             <span>Đã đăng ký</span>
                           </span>
                         )}
 
                         <span
-                          className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${
                             effectiveStatus === 'ACTIVE'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 shadow-2xs'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                               : effectiveStatus === 'UPCOMING'
-                              ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                              ? 'bg-slate-900 text-white border-slate-900'
                               : effectiveStatus === 'CANCELLED'
                               ? 'bg-rose-600 text-white border-rose-600'
                               : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -747,18 +747,18 @@ export const SessionListView: React.FC = () => {
                         </span>
 
                         {session.courtNames && (
-                          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80">
-                            🏸 {session.courtNames}
+                          <span className="text-[11px] font-medium text-slate-600">
+                            • {session.courtNames}
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                             isFull
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-emerald-50/80 text-emerald-800 border-emerald-200/80'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
                           }`}
                         >
                           {session.bookedSlots}/{session.maxSlots} Slots {isFull && '(Đầy)'}
@@ -767,48 +767,38 @@ export const SessionListView: React.FC = () => {
                     </div>
 
                     {/* Main Title */}
-                    <h3 className="font-black text-base sm:text-lg text-slate-950 group-hover:text-emerald-700 transition leading-snug line-clamp-1">
+                    <h3 className="font-bold text-base text-slate-950 group-hover:text-emerald-700 transition leading-snug line-clamp-1">
                       {session.title}
                     </h3>
 
-                    {/* Inner Details Container (Rounded Inset Gray Box matching photo 9, 10, 13) */}
-                    <div className="bg-slate-50/90 rounded-2xl p-3.5 border border-slate-200/70 space-y-2">
-                      {/* Venue Name in uppercase bold with location pin */}
-                      <div className="flex items-center gap-2">
-                        <MapPin size={15} className="text-emerald-600 shrink-0" />
-                        <h4 className="font-black text-xs sm:text-sm text-slate-900 uppercase tracking-tight truncate">
-                          {session.venueName || 'SÂN ĐẠI PHÁT'}
-                        </h4>
+                    {/* Meta info (Venue, Time, Host) */}
+                    <div className="space-y-1.5 text-xs text-slate-600">
+                      <div className="flex items-center gap-2 font-medium text-slate-900">
+                        <MapPin size={14} className="text-slate-400 shrink-0" />
+                        <span className="truncate">{session.venueName || 'SÂN ĐẠI PHÁT'}</span>
                       </div>
 
-                      {/* Time Schedule */}
-                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                      <div className="flex items-center gap-2">
                         <Clock size={14} className="text-slate-400 shrink-0" />
-                        <span className="font-semibold">
+                        <span>
                           {start.day}, <b>{start.time} - {end.time}</b>
                         </span>
                       </div>
 
-                      {/* Host Info */}
-                      <div className="flex items-center gap-2 text-xs text-slate-600 pt-0.5 border-t border-slate-200/40">
-                        <Users size={13} className="text-slate-400 shrink-0" />
-                        <span>
-                          Host: <b className="text-slate-900 font-bold">{session.hostName}</b>
-                        </span>
+                      <div className="flex items-center gap-2 text-slate-500">
+                        <Users size={14} className="text-slate-400 shrink-0" />
+                        <span>Host: <b className="text-slate-800 font-semibold">{session.hostName}</b></span>
                       </div>
                     </div>
 
-                    {/* Perks Banner (Ưu đãi: [Ca 3h pill] Trợ giá Nữ • Tích điểm đổi nước) */}
-                    <div className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-emerald-50/70 border border-emerald-200/60 text-[11px] text-emerald-800 font-bold flex-wrap">
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span>Ưu đãi:</span>
-                        {durHours !== null && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
-                            Ca {durHours}h
-                          </span>
-                        )}
-                      </div>
-                      <span className="truncate">
+                    {/* Perks Banner (Gọn gàng, tinh giản) */}
+                    <div className="flex items-center gap-2 text-[11px] text-emerald-800 font-medium pt-1">
+                      {durHours !== null && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {durHours}h
+                        </span>
+                      )}
+                      <span className="truncate text-slate-500">
                         Trợ giá Nữ • Tích điểm đổi nước
                       </span>
                     </div>

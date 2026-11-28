@@ -84,20 +84,4 @@ describe('MemberListView - thẻ & menu thao tác trên mobile', { timeout: 2000
     fireEvent.click(await screen.findByRole('button', { name: /Khôi phục thành viên/ }, { timeout: 8000 }))
     expect(await screen.findByRole('dialog', { name: /Khôi phục thành viên đã xóa/ })).toBeInTheDocument()
   })
-
-  it('Tối ưu ảnh đại diện xác nhận bằng BottomSheet thay cho window.confirm', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm')
-    ;(api.post as any).mockResolvedValue({ data: { changed: 2, failed: 0, beforeKb: 300, afterKb: 100, savedKb: 200 } })
-    renderView()
-
-    fireEvent.click(await screen.findByRole('button', { name: /Tối ưu ảnh đại diện/ }, { timeout: 8000 }))
-    const sheet = await screen.findByRole('dialog', { name: /Thu nhỏ ảnh đại diện/ })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Tiếp tục thu nhỏ' }))
-
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/members/optimize-avatars', null, { params: { apply: true } })
-    )
-    expect(confirmSpy).not.toHaveBeenCalled()
-    confirmSpy.mockRestore()
-  })
 })

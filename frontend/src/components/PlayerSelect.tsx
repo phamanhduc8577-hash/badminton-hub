@@ -188,7 +188,7 @@ export const PlayerSelect: React.FC<PlayerSelectProps> = ({
 
       {/* Dropdown Menu with Fast Search Input */}
       {isOpen && (
-        <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in duration-150">
+        <div className="absolute z-[60] left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in duration-150">
           {/* Search Header */}
           <div className="p-2 border-b border-slate-100 bg-slate-50/90 sticky top-0 z-10">
             <div className="relative flex items-center">
@@ -217,7 +217,7 @@ export const PlayerSelect: React.FC<PlayerSelectProps> = ({
           </div>
 
           {/* List Options */}
-          <div id={listId} role="listbox" className="max-h-60 overflow-y-auto overscroll-contain divide-y divide-slate-100 p-1">
+          <div id={listId} role="listbox" className="max-h-[46vh] sm:max-h-60 overflow-y-auto overscroll-contain divide-y divide-slate-100 p-1 pb-20 sm:pb-2">
             {allowClear && (
               <button
                 type="button"

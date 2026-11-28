@@ -548,24 +548,14 @@ export const SessionDetailView: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Top Breadcrumb & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <button
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-950 transition bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs self-start sm:self-auto cursor-pointer"
+          className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-950 transition bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs cursor-pointer"
         >
           <ArrowLeft size={15} />
           <span>Quay lại danh sách ca</span>
         </button>
-
-        {user?.role === 'HOST' && (
-          <button
-            onClick={() => navigate(`/host/session/${session.id}`)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black transition shadow-md shadow-rose-600/20 active:scale-95 cursor-pointer w-full sm:w-auto"
-          >
-            <Shield size={15} />
-            <span>Mở Host Panel: Bắt Kèo & Quản Lý Ca</span>
-          </button>
-        )}
       </div>
 
       {/* Session MVP Highlight Box for all members and host */}
@@ -919,19 +909,19 @@ export const SessionDetailView: React.FC = () => {
                       memberJoinMutation.mutate({})
                     }
                   }}
-                  className="w-full py-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-500 font-bold text-white rounded-xl flex items-center justify-center gap-2 text-sm transition active:scale-95 shadow-sm"
+                  className="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-500 font-bold text-white rounded-xl flex items-center justify-center gap-2 text-sm transition active:scale-95 shadow-sm text-center"
                 >
-                  <Users size={18} />
-                  <span>
+                  <Users size={16} className="shrink-0" />
+                  <span className="truncate">
                     {isFull
                       ? 'Hết Slot Tham Gia'
                       : user.role === 'HOST'
-                      ? 'Đăng ký tham gia vào sân đánh (Host tham gia)'
+                      ? 'Đăng ký tham gia (Host)'
                       : requiresDeposit
-                      ? `Đăng ký tham gia (Khách vãng lai - Cọc ${depositLabel})`
+                      ? `Đăng ký tham gia (Cọc ${depositLabel})`
                       : user.membershipType === 'FIXED'
-                      ? 'Đăng ký tham gia (Thành viên cố định CLB)'
-                      : 'Đăng ký tham gia (Thành viên CLB - Miễn cọc)'}
+                      ? 'Đăng ký tham gia (Cố định)'
+                      : 'Đăng ký tham gia (Miễn cọc)'}
                   </span>
                 </button>
               ) : (
@@ -954,9 +944,9 @@ export const SessionDetailView: React.FC = () => {
               <div>
                 <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Users size={16} className="text-slate-900" />
-                  <span>Quân số tham gia</span>
+                  <span>Danh sách tay vợt trong ca</span>
                 </h2>
-                <span className="text-xs text-slate-600">Danh sách các tay vợt trong ca</span>
+                <span className="text-xs text-slate-500">Các thành viên & khách đã tham gia</span>
               </div>
               <div className="text-right">
                 <span className="text-base font-black text-slate-900">{session.bookedSlots}</span>
