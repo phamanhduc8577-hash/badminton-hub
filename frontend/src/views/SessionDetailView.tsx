@@ -15,6 +15,8 @@ import {
   Clock,
   MapPin,
   Users,
+  Clock,
+  ChevronRight,
   ShieldCheck,
   QrCode,
   CheckCircle2,
@@ -211,7 +213,7 @@ export const SessionDetailView: React.FC = () => {
     // Option 1: Full session
     windows.push({
       key: 'FULL',
-      label: `Toàn bộ ca (${totalSessionHours} tiếng)`,
+      label: `Trọn ca (${totalSessionHours} tiếng)`,
       duration: totalSessionHours,
       timeRange: `${formatVnTime(s)} - ${formatVnTime(e)}`,
     })
@@ -220,7 +222,7 @@ export const SessionDetailView: React.FC = () => {
     const earlyEnd = new Date(s.getTime() + 2 * HOUR_MS)
     windows.push({
       key: 'EARLY_2H',
-      label: 'Ca đầu 2 Tiếng (Về sớm)',
+      label: '2 tiếng ca đầu',
       duration: 2.0,
       timeRange: `${formatVnTime(s)} - ${formatVnTime(earlyEnd)}`,
     })
@@ -230,7 +232,7 @@ export const SessionDetailView: React.FC = () => {
     if (lateStart.getTime() > s.getTime()) {
       windows.push({
         key: 'LATE_2H',
-        label: 'Ca sau 2 Tiếng (Đến muộn)',
+        label: '2 tiếng ca sau',
         duration: 2.0,
         timeRange: `${formatVnTime(lateStart)} - ${formatVnTime(e)}`,
       })
@@ -1247,15 +1249,16 @@ export const SessionDetailView: React.FC = () => {
         open={showJoinOptionModal}
         onClose={() => setShowJoinOptionModal(false)}
         labelledBy="join-option-title"
-        bodyClassName="space-y-5"
+        title={`Chọn Khung Giờ Đánh (${totalSessionHours} tiếng)`}
+        bodyClassName="space-y-4"
         footer={
-          <div className="flex gap-3">
+          <div className="flex gap-2.5">
             <button
               type="button"
               onClick={() => setShowJoinOptionModal(false)}
-              className="flex-1 min-h-11 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-xs rounded-xl transition"
+              className="flex-1 min-h-11 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-xs rounded-xl transition"
             >
-              Hủy bỏ
+              Hủy
             </button>
             <button
               type="button"
@@ -1264,14 +1267,14 @@ export const SessionDetailView: React.FC = () => {
               onClick={() => {
                 const chosenWindow = subSlotWindows.find((w) => w.key === selectedSlotWindow)
                 const slotWindowStr = chosenWindow && chosenWindow.key !== 'FULL'
-                  ? `${chosenWindow.timeRange} (${chosenWindow.key === 'EARLY_2H' ? 'Về sớm' : 'Đến muộn'})`
+                  ? `${chosenWindow.timeRange} (${chosenWindow.key === 'EARLY_2H' ? 'Ca đầu' : 'Ca sau'})`
                   : undefined
                 memberJoinMutation.mutate({
                   durationHours: selectedDurationHours,
                   slotWindow: slotWindowStr,
                 })
               }}
-              className="flex-1 min-h-11 py-3 bg-slate-950 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm sm:text-xs rounded-xl shadow-md transition active:scale-95 flex items-center justify-center gap-2"
+              className="flex-1 min-h-11 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-xs rounded-xl shadow-xs transition active:scale-95 flex items-center justify-center gap-2"
             >
               {memberJoinMutation.isPending ? (
                 <>
@@ -1281,80 +1284,75 @@ export const SessionDetailView: React.FC = () => {
               ) : (
                 <>
                   <Check size={16} />
-                  <span>Xác nhận đăng ký</span>
+                  <span>Xác nhận</span>
                 </>
               )}
             </button>
           </div>
         }
       >
-            <div className="flex items-center gap-3 pb-3 border-b border-slate-100 pr-10">
-              <DuckMascot size={40} rounded="xl" className="border border-slate-200 shadow-2xs shrink-0" />
-              <div className="min-w-0">
-                <h3 id="join-option-title" className="font-black text-base text-slate-950">Chọn Khung Giờ Đánh ({totalSessionHours}h)</h3>
-                <p className="text-xs text-slate-500 font-semibold">Tùy chọn đánh trọn ca hoặc chỉ đánh 2 tiếng</p>
-              </div>
-            </div>
+        <div className="space-y-2.5" role="radiogroup" aria-label="Khung giờ đánh">
+          {joinWindows.map((win) => {
+            const isSelected = selectedSlotWindow === win.key
+            const is2h = win.key !== 'FULL'
+            const price = is2h ? viewerPricing.twoHourPrice : viewerPricing.fullPrice
+            const isMember = viewerPricing.memberTier
 
-            <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-700">
-                Bạn muốn tham gia vào khung giờ nào?
-              </label>
+            return (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                key={win.key}
+                onClick={() => {
+                  setSelectedSlotWindow(win.key)
+                  setSelectedDurationHours(win.duration === totalSessionHours ? undefined : win.duration)
+                }}
+                className={`w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
+                  isSelected
+                    ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-500/20'
+                    : 'border-slate-200 hover:border-slate-300 bg-white'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300 bg-white'
+                    }`}
+                  >
+                    {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="join-option-title">
-                {joinWindows.map((win) => {
-                  const isSelected = selectedSlotWindow === win.key
-                  const is2h = win.key !== 'FULL'
-                  // Giá do server tính cho người xem (fallback: cùng công thức PricingCalculator)
-                  const price = is2h ? viewerPricing.twoHourPrice : viewerPricing.fullPrice
-                  const isMember = viewerPricing.memberTier
-
-                  return (
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      key={win.key}
-                      onClick={() => {
-                        setSelectedSlotWindow(win.key)
-                        setSelectedDurationHours(win.duration === totalSessionHours ? undefined : win.duration)
-                      }}
-                      className={`w-full text-left p-4 rounded-2xl border-2 cursor-pointer transition-all duration-150 flex items-center justify-between ${
-                        isSelected
-                          ? 'border-slate-950 bg-slate-950 text-white shadow-lg shadow-slate-950/20'
-                          : 'border-slate-200 hover:border-slate-400 bg-white text-slate-900 shadow-2xs hover:shadow-sm'
-                      }`}
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-sm font-black tracking-tight ${isSelected ? 'text-white' : 'text-slate-950'}`}>
-                            {win.label}
-                          </span>
-                          {win.key === 'FULL' && (
-                            <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${isSelected ? 'bg-rose-500 text-white shadow-xs' : 'bg-slate-100 text-slate-700'}`}>
-                              Full ca
-                            </span>
-                          )}
-                        </div>
-                        <p className={`text-xs font-semibold flex items-center gap-1.5 ${isSelected ? 'text-slate-300' : 'text-slate-600'}`}>
-                          <span>⏰</span>
-                          <span className="font-bold">{win.timeRange}</span>
-                        </p>
-                      </div>
-
-                      <div className="text-right pl-3">
-                        <span className={`text-base font-black block tracking-tight ${isSelected ? 'text-rose-400' : 'text-rose-600'}`}>
-                          {formatMoney(price)}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-sm font-bold truncate ${isSelected ? 'text-slate-950' : 'text-slate-800'}`}>
+                        {win.label}
+                      </span>
+                      {win.key === 'FULL' && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700">
+                          Full
                         </span>
-                        <span className={`text-[11px] font-bold ${isSelected ? 'text-slate-400' : 'text-slate-500'}`}>
-                          {isMember ? 'Giá Thành viên' : 'Giá Vãng lai'}
-                        </span>
-                      </div>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 font-medium">
+                      <Clock size={13} className="text-slate-400 shrink-0" />
+                      <span>{win.timeRange}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right pl-3 shrink-0">
+                  <span className={`text-sm font-bold block ${isSelected ? 'text-emerald-700' : 'text-slate-900'}`}>
+                    {formatMoney(price)}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {isMember ? 'Thành viên' : 'Vãng lai'}
+                  </span>
+                </div>
+              </button>
+            )
+          })}
+        </div>
       </BottomSheet>
 
       {/* Final Bill QR Modal */}
