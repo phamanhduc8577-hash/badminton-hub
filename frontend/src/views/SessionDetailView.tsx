@@ -608,20 +608,31 @@ export const SessionDetailView: React.FC = () => {
           <div className="saas-card rounded-3xl p-5 sm:p-8 space-y-6 relative">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-black uppercase px-3 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                <span
+                  className={`text-[11px] font-bold px-3 py-1 rounded-full border ${
+                    effectiveStatus === 'ACTIVE'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : effectiveStatus === 'UPCOMING'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : effectiveStatus === 'CANCELLED'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}
+                >
                   {SESSION_STATUS_LABEL[effectiveStatus]}
                 </span>
 
                 {session.courtNames && (
-                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-white text-slate-900 border border-slate-300 shadow-2xs">
-                    🏸 {session.courtNames} ({session.courtCount || 2} Sân)
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                    {session.courtNames} ({session.courtCount || 2} sân)
                   </span>
                 )}
               </div>
 
-              <span className="text-xs text-slate-600">
-                Host tổ chức: <b className="text-slate-900 font-bold">{session.hostName}</b>
-              </span>
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                <span>Host tổ chức:</span>
+                <span className="font-bold text-slate-900">{session.hostName}</span>
+              </div>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-slate-950 leading-tight">
@@ -629,27 +640,31 @@ export const SessionDetailView: React.FC = () => {
             </h1>
 
             {/* Venue & Time Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs text-slate-700">
-              <div className="bg-slate-50/90 p-4 rounded-2xl border border-slate-200 space-y-1">
-                <div className="flex items-center gap-2 text-slate-900 font-bold">
-                  <MapPin size={15} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs">
+              <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-1.5">
+                <div className="flex items-center gap-2 text-slate-800 font-bold">
+                  <MapPin size={15} className="text-slate-400 shrink-0" />
                   <span>Địa điểm thi đấu</span>
                 </div>
-                <p className="text-slate-900 font-bold text-sm mt-1">{session.venueName}</p>
-                <p className="text-slate-600 text-xs leading-relaxed font-medium">{session.venueAddress}</p>
+                <div>
+                  <p className="text-slate-950 font-bold text-sm">{session.venueName}</p>
+                  <p className="text-slate-500 text-xs leading-relaxed mt-0.5">{session.venueAddress}</p>
+                </div>
               </div>
 
-              <div className="bg-slate-50/90 p-4 rounded-2xl border border-slate-200 space-y-1">
-                <div className="flex items-center gap-2 text-slate-900 font-bold">
-                  <Clock size={15} className="text-rose-600" />
+              <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-1.5">
+                <div className="flex items-center gap-2 text-slate-800 font-bold">
+                  <Clock size={15} className="text-slate-400 shrink-0" />
                   <span>Khung giờ ca đánh</span>
                 </div>
-                <p className="text-slate-900 font-bold text-sm mt-1">
-                  {formatSessionDateTime(session.startTime).time} - {formatSessionDateTime(session.endTime).time}
-                </p>
-                <p className="text-slate-600 text-xs font-medium">
-                  {formatSessionDateTime(session.startTime).day}
-                </p>
+                <div>
+                  <p className="text-slate-950 font-bold text-sm">
+                    {formatSessionDateTime(session.startTime).time} - {formatSessionDateTime(session.endTime).time}
+                  </p>
+                  <p className="text-slate-500 text-xs font-medium mt-0.5">
+                    {formatSessionDateTime(session.startTime).day}
+                  </p>
+                </div>
               </div>
             </div>
 
