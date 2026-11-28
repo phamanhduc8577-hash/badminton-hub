@@ -206,9 +206,6 @@ export const HostOverviewView: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 mt-1">
             Báo cáo vận hành CLB
           </h1>
-          <p className="text-xs text-slate-500 font-medium">
-            Dữ liệu tài chính, doanh thu ca đánh và cơ cấu thành viên theo tháng.
-          </p>
         </div>
 
         {/* Linear Date Navigator */}

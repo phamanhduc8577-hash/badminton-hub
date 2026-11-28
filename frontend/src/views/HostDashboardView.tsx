@@ -42,7 +42,6 @@ import {
   ArrowLeft,
   Receipt,
   UserCheck,
-  Sparkles,
   Layers,
   BarChart3,
   MapPin,
@@ -2039,7 +2038,7 @@ export const HostDashboardView: React.FC = () => {
                   onClick={() => settlePaymentMutation.mutate({ participantId: settlingParticipant.id, method: 'VIETQR' })}
                   className="min-h-12 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-sm sm:text-xs shadow-md active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
-                  {isRowPending(settlingParticipant.id) ? 'Đang lưu...' : '⚡ VietQR'}
+                  {isRowPending(settlingParticipant.id) ? 'Đang lưu...' : 'VietQR'}
                 </button>
               </div>
             </div>
@@ -2064,7 +2063,7 @@ export const HostDashboardView: React.FC = () => {
               <div className="flex justify-between items-center text-slate-600">
                 <span>Khách chọn trước:</span>
                 <span className="font-bold px-2 py-0.5 bg-amber-100 text-amber-900 rounded-md text-xs">
-                  {settlingParticipant.paymentMethod === 'CASH' ? '💵 Tiền mặt' : '⚡ Chuyển khoản VietQR'}
+                  {settlingParticipant.paymentMethod === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản VietQR'}
                 </span>
               </div>
             )}

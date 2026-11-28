@@ -20,13 +20,12 @@ import {
   QrCode,
   CheckCircle2,
   AlertCircle,
-  DollarSign,
   Shield,
   ArrowLeft,
   Check,
   Loader2,
   RefreshCw,
-  Sparkles,
+  HandCoins,
 } from 'lucide-react'
 
 const getErrorMessage = (err: any, fallback: string): string =>
@@ -913,47 +912,59 @@ export const SessionDetailView: React.FC = () => {
                       <span>Đã thanh toán tiền sân ({isUserParticipant.paymentMethod === 'CASH' ? 'Tiền mặt' : 'VietQR'})</span>
                     </div>
                   ) : (
-                    <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-2xl space-y-3">
-                      <div className="flex items-center justify-between pb-2 border-b border-amber-200/60">
-                        <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                          <DollarSign size={15} />
-                          <span>Tiền sân còn lại cần thanh toán:</span>
-                        </span>
-                        <span className="text-lg font-black text-amber-950 font-mono">
+                    <div className="p-4 bg-slate-50/80 border border-slate-200/80 rounded-2xl space-y-3">
+                      <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/60">
+                        <div className="flex items-center gap-2">
+                          <span className="w-1.5 h-3.5 bg-amber-500 rounded-full" />
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                            Thanh toán tiền sân
+                          </span>
+                        </div>
+                        <span className="text-base font-black text-slate-950 font-mono">
                           {Number(isUserParticipant.remainingAmount).toLocaleString('vi-VN')}đ
                         </span>
                       </div>
 
                       {/* Chi tiết khấu trừ cọc và voucher nếu có */}
-                      <div className="text-[11px] text-amber-900 space-y-1 bg-amber-100/60 p-2.5 rounded-xl">
+                      <div className="text-[11px] text-slate-600 space-y-1.5 bg-white p-3 rounded-xl border border-slate-200/80">
                         <div className="flex justify-between">
-                          <span>• Giá gốc ca đánh:</span>
-                          <span className="font-semibold">{Number(isUserParticipant.baseFee || isUserParticipant.finalFee).toLocaleString('vi-VN')}đ</span>
+                          <span>Giá gốc ca đánh:</span>
+                          <span className="font-semibold text-slate-800">{Number(isUserParticipant.baseFee || isUserParticipant.finalFee).toLocaleString('vi-VN')}đ</span>
                         </div>
                         {Number(isUserParticipant.adjustmentAmount) !== 0 && (
-                          <div className="flex justify-between text-rose-700 font-bold">
-                            <span>• {isUserParticipant.adjustmentReason || 'Ưu đãi / Giảm giá'}:</span>
+                          <div className="flex justify-between text-rose-600 font-semibold">
+                            <span>{isUserParticipant.adjustmentReason || 'Ưu đãi / Giảm giá'}:</span>
                             <span>{Number(isUserParticipant.adjustmentAmount) > 0 ? '+' : ''}{Number(isUserParticipant.adjustmentAmount).toLocaleString('vi-VN')}đ</span>
                           </div>
                         )}
                         {depositDeducted && (
                           <div className="flex justify-between text-emerald-700 font-medium">
-                            <span>• Đã cọc giữ chỗ (Khấu trừ):</span>
+                            <span>Đã cọc giữ chỗ (Khấu trừ):</span>
                             <span>- {Number(isUserParticipant.depositAmount).toLocaleString('vi-VN')}đ</span>
                           </div>
                         )}
-                        <div className="flex justify-between font-bold text-amber-950 pt-1 border-t border-amber-200">
-                          <span>• Số tiền cần thanh toán tại sân:</span>
-                          <span className="font-mono">{Number(isUserParticipant.remainingAmount).toLocaleString('vi-VN')}đ</span>
+                        <div className="flex justify-between font-bold text-slate-900 pt-1.5 border-t border-slate-100">
+                          <span>Số tiền cần thanh toán:</span>
+                          <span className="font-mono text-xs">{Number(isUserParticipant.remainingAmount).toLocaleString('vi-VN')}đ</span>
                         </div>
                       </div>
 
                       {/* Intended payment status notice */}
                       {isUserParticipant.paymentMethod && (
-                        <div className="text-[11px] font-bold text-amber-900 bg-white border border-amber-300 px-3 py-1.5 rounded-xl flex items-center justify-between shadow-2xs">
-                          <span>Hình thức thanh toán đã chọn:</span>
-                          <span className="px-2 py-0.5 bg-amber-200/80 text-amber-950 rounded-lg">
-                            {isUserParticipant.paymentMethod === 'VIETQR' ? '⚡ Chuyển khoản VietQR' : '💵 Tiền mặt tại sân'}
+                        <div className="text-xs text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl flex items-center justify-between shadow-2xs">
+                          <span className="font-medium">Hình thức đã chọn:</span>
+                          <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
+                            {isUserParticipant.paymentMethod === 'VIETQR' ? (
+                              <>
+                                <QrCode size={13} className="text-slate-500" />
+                                <span>Chuyển khoản VietQR</span>
+                              </>
+                            ) : (
+                              <>
+                                <HandCoins size={13} className="text-slate-500" />
+                                <span>Tiền mặt tại sân</span>
+                              </>
+                            )}
                           </span>
                         </div>
                       )}
@@ -963,10 +974,10 @@ export const SessionDetailView: React.FC = () => {
                           onClick={() => handleOpenFinalPaymentQr(isUserParticipant.id)}
                           disabled={paymentPending !== null}
                           aria-busy={paymentPending === 'VIETQR'}
-                          className={`min-h-11 py-2.5 font-bold rounded-xl flex items-center justify-center gap-1.5 transition shadow-sm text-sm sm:text-xs disabled:opacity-60 disabled:cursor-not-allowed ${
+                          className={`min-h-11 py-2.5 font-bold rounded-xl flex items-center justify-center gap-2 transition shadow-xs text-sm sm:text-xs disabled:opacity-60 disabled:cursor-not-allowed ${
                             isUserParticipant.paymentMethod === 'VIETQR'
-                              ? 'bg-indigo-600 hover:bg-indigo-700 text-white ring-2 ring-indigo-400'
-                              : 'bg-slate-950 hover:bg-slate-800 text-white'
+                              ? 'bg-slate-900 hover:bg-slate-800 text-white ring-2 ring-slate-400'
+                              : 'bg-slate-900 hover:bg-slate-800 text-white'
                           }`}
                         >
                           {paymentPending === 'VIETQR' ? spinner : <QrCode size={15} />}
@@ -977,14 +988,14 @@ export const SessionDetailView: React.FC = () => {
                           onClick={() => handleSelectCashPayment(isUserParticipant.id)}
                           disabled={paymentPending !== null}
                           aria-busy={paymentPending === 'CASH'}
-                          className={`min-h-11 py-2.5 px-3 rounded-xl font-bold text-sm sm:text-xs flex items-center justify-center gap-1.5 text-center transition border disabled:opacity-60 disabled:cursor-not-allowed ${
+                          className={`min-h-11 py-2.5 px-3 rounded-xl font-bold text-sm sm:text-xs flex items-center justify-center gap-2 text-center transition border disabled:opacity-60 disabled:cursor-not-allowed ${
                             isUserParticipant.paymentMethod === 'CASH'
-                              ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600 ring-2 ring-emerald-300'
-                              : 'bg-white hover:bg-slate-50 border-amber-300 text-amber-950 shadow-2xs'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300 ring-2 ring-emerald-200'
+                              : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700 shadow-2xs'
                           }`}
                         >
-                          {paymentPending === 'CASH' && spinner}
-                          <span>{paymentPending === 'CASH' ? 'Đang gửi cho Host...' : '💵 Trả Tiền mặt cho Host'}</span>
+                          {paymentPending === 'CASH' ? spinner : <HandCoins size={15} className="text-slate-500" />}
+                          <span>{paymentPending === 'CASH' ? 'Đang gửi cho Host...' : 'Trả tiền mặt cho Host'}</span>
                         </button>
                       </div>
                     </div>
@@ -1039,7 +1050,6 @@ export const SessionDetailView: React.FC = () => {
                   <Users size={16} className="text-slate-900" />
                   <span>Danh sách tay vợt trong ca</span>
                 </h2>
-                <span className="text-xs text-slate-500">Các thành viên & khách đã tham gia</span>
               </div>
               <div className="text-right">
                 <span className="text-base font-black text-slate-900">{session.bookedSlots}</span>
@@ -1160,16 +1170,16 @@ export const SessionDetailView: React.FC = () => {
             <button
               onClick={() => handleReconcilePayment(depositQrData!.participant.id)}
               disabled={reconcilingId !== null}
-              className="w-full min-h-11 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl text-sm sm:text-xs shadow-sm flex items-center justify-center gap-2 transition"
+              className="w-full min-h-11 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold rounded-xl text-sm sm:text-xs shadow-xs flex items-center justify-center gap-2 transition"
             >
               {reconcilingId === depositQrData?.participant.id ? (
                 <>
                   {spinner}
-                  <span>Đang kiểm tra SePay...</span>
+                  <span>Đang kiểm tra giao dịch...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} />
+                  <RefreshCw size={14} />
                   <span>Kiểm tra thanh toán ngay</span>
                 </>
               )}
@@ -1188,28 +1198,26 @@ export const SessionDetailView: React.FC = () => {
       >
         {depositQrData && (
           <>
-            <DuckMascot size={52} rounded="2xl" className="mx-auto shadow-md border border-slate-200" />
             <div>
-              <h3 id="deposit-qr-title" className="font-black text-base text-slate-900">Quét VietQR cọc giữ chỗ (Lần đầu)</h3>
+              <h3 id="deposit-qr-title" className="font-bold text-base text-slate-900">Quét VietQR cọc giữ chỗ (Lần đầu)</h3>
               <p className="text-xs text-slate-600 mt-1">
-                Số tiền cọc: <b className="text-rose-600 text-sm font-black">{formatMoney(depositQrData.participant.depositAmount ?? session.depositAmount)}</b>
+                Số tiền cọc: <b className="text-rose-600 text-sm font-bold">{formatMoney(depositQrData.participant.depositAmount ?? session.depositAmount)}</b>
               </p>
             </div>
 
-            <div className="bg-white p-3 rounded-2xl inline-block shadow-md border border-slate-200">
+            <div className="bg-white p-3 rounded-2xl inline-block shadow-sm border border-slate-200">
               <img src={depositQrData.qrUrl} alt="VietQR Deposit" className="w-52 h-52 mx-auto object-contain" />
             </div>
 
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-left text-xs space-y-1.5">
-              <div className="flex justify-between gap-2 text-amber-950 items-center">
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-1.5">
+              <div className="flex justify-between gap-2 text-slate-800 items-center">
                 <span className="font-semibold">Nội dung CK:</span>
-                <span className="font-mono font-bold text-slate-950 bg-white px-2 py-0.5 rounded border border-amber-300">
+                <span className="font-mono font-bold text-slate-950 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs">
                   COC SF{depositQrData.participant.id}{depositQrData.participant.name ? ` ${depositQrData.participant.name.toUpperCase()}` : ''}
                 </span>
               </div>
-              <p className="text-[11px] text-amber-900 leading-relaxed font-medium pt-1 border-t border-amber-200/80">
-                ✨ <b>Host xin cọc {formatMoney(depositQrData.participant.depositAmount ?? session.depositAmount)} cho lần đầu khách iu tham gia nè!</b> 🥰 <br />
-                (Hệ thống tự động duyệt thanh toán trong vài giây sau khi chuyển khoản. Số tiền cọc này sẽ được trừ thẳng vào tiền sân khi bạn đến đánh!)
+              <p className="text-[11px] text-slate-500 leading-relaxed pt-1 border-t border-slate-200/80">
+                Hệ thống tự động duyệt thanh toán trong vài giây sau khi chuyển khoản. Tiền cọc sẽ được khấu trừ trực tiếp vào tiền sân khi bạn đến đánh.
               </p>
             </div>
           </>
@@ -1459,16 +1467,16 @@ export const SessionDetailView: React.FC = () => {
               <button
                 onClick={() => handleReconcilePayment(isUserParticipant.id)}
                 disabled={reconcilingId !== null}
-                className="w-full min-h-11 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl text-sm sm:text-xs shadow-sm flex items-center justify-center gap-2 transition"
+                className="w-full min-h-11 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold rounded-xl text-sm sm:text-xs shadow-xs flex items-center justify-center gap-2 transition"
               >
                 {reconcilingId === isUserParticipant.id ? (
                   <>
                     {spinner}
-                    <span>Đang kiểm tra SePay...</span>
+                    <span>Đang kiểm tra giao dịch...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles size={16} />
+                    <RefreshCw size={14} />
                     <span>Kiểm tra thanh toán ngay</span>
                   </>
                 )}
@@ -1488,17 +1496,20 @@ export const SessionDetailView: React.FC = () => {
             <img src={showPaymentQrModal} alt="VietQR Final Payment" className="w-52 h-52 mx-auto object-contain" />
           </div>
         )}
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1 text-slate-700">
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5 text-slate-700">
           <p className="font-semibold text-slate-900">
             Quét mã bằng ứng dụng ngân hàng bất kỳ để thanh toán đúng số tiền.
           </p>
           {isUserParticipant && (
-            <p className="font-mono text-[11px] text-indigo-700 bg-white py-1 px-2 rounded border border-indigo-200 font-bold inline-block mt-1">
-              SF{isUserParticipant.id}{isUserParticipant.name ? ` ${isUserParticipant.name.toUpperCase()}` : ''}
-            </p>
+            <div className="flex items-center justify-center gap-2 pt-0.5">
+              <span className="text-[11px] text-slate-500 font-medium">Nội dung CK:</span>
+              <span className="font-mono text-xs text-slate-900 bg-white py-0.5 px-2 rounded border border-slate-200 font-bold shadow-2xs">
+                SF{isUserParticipant.id}{isUserParticipant.name ? ` ${isUserParticipant.name.toUpperCase()}` : ''}
+              </span>
+            </div>
           )}
-          <p className="text-[11px] text-slate-500 pt-1">
-            ⚡ Hệ thống tự động ghi nhận thanh toán SePay và hoàn tất trong vài giây.
+          <p className="text-[11px] text-slate-500 pt-0.5">
+            Hệ thống tự động duyệt thanh toán qua SePay trong vài giây sau khi chuyển khoản.
           </p>
         </div>
       </BottomSheet>

@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import { DuckMascot } from './DuckMascot'
 import { BottomSheet } from './BottomSheet'
 import { uploadAvatarToStorage } from '../lib/storage'
-import { User as UserIcon, Upload, Check, Sparkles, Camera, Lock, KeyRound, Eye, EyeOff, LogOut, Loader2 } from 'lucide-react'
+import { User as UserIcon, Upload, Check, Camera, Lock, KeyRound, Eye, EyeOff, LogOut, Loader2 } from 'lucide-react'
 
 interface ProfileModalProps {
   isOpen: boolean
@@ -219,7 +219,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
         disabled={loading || uploadingAvatar}
         className="min-h-11 px-6 py-2.5 bg-slate-950 hover:bg-slate-800 text-white text-sm sm:text-xs font-black rounded-xl shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
       >
-        <Sparkles size={14} />
+        <Check size={14} />
         <span>{loading ? 'Đang lưu...' : uploadingAvatar ? 'Đang tải ảnh...' : 'Lưu hồ sơ'}</span>
       </button>
     </div>
