@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/useAuthStore'
 import { DuckMascot } from '../components/DuckMascot'
 import { CurrencyInput } from '../components/CurrencyInput'
 import { useToast } from '../components/ToastProvider'
+import { formatMoney } from '../lib/pricing'
 import { durationHours, formatSessionDateTime, parseServerDateTime, serverToDateTimeInput } from '../lib/dateUtils'
 import { getEffectiveSessionStatus, SESSION_STATUS_LABEL } from '../lib/sessionStatus'
 import { getLolRank, getPlayerRankDisplay } from '../lib/ranks'
@@ -808,7 +809,7 @@ export const SessionListView: React.FC = () => {
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/80 truncate">
-                        {session.memberMalePrice ? `${Math.round(session.memberMalePrice / 1000)}k` : 'Miễn phí'}
+                        {session.memberMalePrice ? formatMoney(session.memberMalePrice) : 'Miễn phí'}
                       </span>
                     </div>
 

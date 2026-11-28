@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   XCircle,
   Search,
-  Sparkles,
+  UserCheck,
   Award,
   KeyRound,
   Edit2,
@@ -762,7 +762,7 @@ export const MemberListView: React.FC = () => {
                             >
                               {rankDisplay.name}
                             </span>
-                            <span className="font-mono text-[11px] font-bold text-slate-700">
+                            <span className="text-[11px] font-bold text-slate-700">
                               {m.eloScore || 0} LP
                             </span>
                             {(m.shieldMatches ?? 0) > 0 && (
@@ -845,11 +845,11 @@ export const MemberListView: React.FC = () => {
                             ) : (
                               <button
                                 onClick={() => setConfirmUpgradeMember(m)}
-                                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1"
-                                title="Level Up lên Thành Viên Cố Định"
+                                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5"
+                                title="Nâng cấp lên Thành Viên Cố Định"
                               >
-                                <Sparkles size={12} className="text-amber-300" />
-                                <span>Level Up Cố Định</span>
+                                <UserCheck size={13} className="text-emerald-400" />
+                                <span>Lên Cố Định</span>
                               </button>
                             )}
 
@@ -947,8 +947,8 @@ export const MemberListView: React.FC = () => {
                   />
                 ) : (
                   <ActionListItem
-                    icon={<Sparkles size={18} className="text-amber-500" />}
-                    label="Level Up Cố Định"
+                    icon={<UserCheck size={18} className="text-emerald-600" />}
+                    label="Nâng cấp lên Cố Định"
                     onClick={() => {
                       setConfirmUpgradeMember(actionMember)
                       setActionMember(null)
@@ -1099,7 +1099,7 @@ export const MemberListView: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <div className="text-right font-mono font-bold text-slate-900">
+                  <div className="text-right font-bold text-slate-900">
                     <span>{manualLpInput} LP</span>
                   </div>
                 </div>

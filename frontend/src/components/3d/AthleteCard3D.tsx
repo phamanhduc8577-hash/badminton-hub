@@ -446,8 +446,8 @@ export const AthleteCard3D: React.FC<AthleteCard3DProps> = ({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] font-mono text-slate-400 uppercase">Vé ca</div>
-                    <div className="text-xs sm:text-sm font-black text-emerald-400 font-mono">
+                    <div className="text-[10px] font-semibold text-slate-400 uppercase">Vé ca</div>
+                    <div className="text-xs sm:text-sm font-black text-emerald-400">
                       {Number(slotPrice).toLocaleString('vi-VN')}đ
                     </div>
                   </div>

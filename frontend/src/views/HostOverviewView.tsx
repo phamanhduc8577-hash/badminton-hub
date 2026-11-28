@@ -174,8 +174,8 @@ export const HostOverviewView: React.FC = () => {
     getEffectiveSessionStatus({ status: s.status || 'UPCOMING', startTime: s.startTime ?? '', endTime: s.endTime ?? '' })
 
   const formatVnd = (num?: number) => {
-    if (num === undefined || num === null) return '0 ₫'
-    return `${num.toLocaleString('vi-VN')} ₫`
+    if (num === undefined || num === null) return '0đ'
+    return `${num.toLocaleString('vi-VN')}đ`
   }
 
   // Tìm ca đang diễn ra (ACTIVE) hoặc ca sắp tới gần nhất trong tháng

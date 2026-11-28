@@ -15,7 +15,7 @@ import {
   Lock,
   Check,
   MapPin,
-  Sparkles,
+  Award,
   Calendar as CalendarIcon,
 } from 'lucide-react'
 
@@ -519,7 +519,7 @@ export const LoyaltyView: React.FC = () => {
               /* Trạng thái 1: Hộp quà 3D kích thích mở */
               <div className="py-6 flex flex-col items-center justify-center space-y-6 relative overflow-hidden">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-950 font-black text-xs uppercase tracking-wider">
-                  <Sparkles size={14} className="text-amber-600" />
+                  <Gift size={14} className="text-amber-600" />
                   <span>Hộp Quà Mốc {unboxingMilestone.target} Buổi</span>
                 </div>
 
@@ -545,7 +545,7 @@ export const LoyaltyView: React.FC = () => {
                   onClick={() => setIsRevealed(true)}
                   className="w-full py-3.5 bg-gradient-to-r from-amber-500 via-rose-600 to-amber-500 hover:brightness-110 text-white font-black text-sm rounded-2xl shadow-lg shadow-rose-600/30 transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <Sparkles size={16} />
+                  <Gift size={16} />
                   <span>Mở hộp quà ngay</span>
                 </button>
               </div>
@@ -553,7 +553,7 @@ export const LoyaltyView: React.FC = () => {
               /* Trạng thái 2: Nổ bung quà 3D hé lộ phần thưởng */
               <div className="py-3 flex flex-col items-center text-center space-y-4 animate-in zoom-in-75 duration-300">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-950 font-black text-xs uppercase tracking-wider">
-                  <Sparkles size={13} className="text-amber-600" />
+                  <Award size={14} className="text-amber-600" />
                   <span>{unboxingMilestone.isClaimed ? 'ĐÃ NHẬN THƯỞNG' : 'CHÚC MỪNG MỞ QUÀ THÀNH CÔNG!'}</span>
                 </div>
 

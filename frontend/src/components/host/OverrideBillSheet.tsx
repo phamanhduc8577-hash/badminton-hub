@@ -171,7 +171,7 @@ const OverrideBillSheetContent: React.FC<OverrideBillSheetProps & { participant:
           )}
           <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-black text-slate-950">
             <span>Thành tiền mới:</span>
-            <span className="font-mono text-emerald-700">{formatVnd(newFinal)}</span>
+            <span className="text-emerald-700">{formatVnd(newFinal)}</span>
           </div>
           {participant.depositStatus === 'PAID' && Number(participant.depositAmount) > 0 && (
             <p className="text-emerald-700 font-semibold">

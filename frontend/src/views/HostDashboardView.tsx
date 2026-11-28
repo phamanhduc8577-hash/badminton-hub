@@ -2079,7 +2079,7 @@ export const HostDashboardView: React.FC = () => {
             )}
             <div className="pt-2 border-t border-slate-200 flex justify-between items-center font-bold text-slate-900">
               <span>Số tiền cần thu:</span>
-              <span className="text-lg font-black text-emerald-700 font-mono">{formatVnd(settlingParticipant.remainingAmount)}</span>
+              <span className="text-lg font-black text-emerald-700">{formatVnd(settlingParticipant.remainingAmount)}</span>
             </div>
           </div>
         )}

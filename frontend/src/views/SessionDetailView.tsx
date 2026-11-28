@@ -704,7 +704,7 @@ export const SessionDetailView: React.FC = () => {
                       <div>
                         <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
                         <span className="text-sm font-bold text-slate-900">
-                          {Number(session.memberMalePrice).toLocaleString()}đ
+                          {formatMoney(session.memberMalePrice)}
                         </span>
                       </div>
                       <div className="text-right">
@@ -715,7 +715,7 @@ export const SessionDetailView: React.FC = () => {
                           </span>
                         </div>
                         <span className="text-sm font-bold text-slate-900">
-                          {Number(session.memberFemalePrice).toLocaleString()}đ
+                          {formatMoney(session.memberFemalePrice)}
                         </span>
                       </div>
                     </div>
@@ -776,7 +776,7 @@ export const SessionDetailView: React.FC = () => {
                       <div>
                         <span className="text-[11px] text-slate-500 font-medium block">Nam</span>
                         <span className="text-sm font-bold text-slate-900">
-                          {Number(session.guestMalePrice).toLocaleString()}đ
+                          {formatMoney(session.guestMalePrice)}
                         </span>
                       </div>
                       <div className="text-right">
@@ -787,7 +787,7 @@ export const SessionDetailView: React.FC = () => {
                           </span>
                         </div>
                         <span className="text-sm font-bold text-slate-900">
-                          {Number(session.guestFemalePrice).toLocaleString()}đ
+                          {formatMoney(session.guestFemalePrice)}
                         </span>
                       </div>
                     </div>
@@ -852,8 +852,8 @@ export const SessionDetailView: React.FC = () => {
                 /* Thành viên vãng lai lần đầu: Bắt buộc chuyển khoản cọc và chờ Host duyệt mới mở giao diện tham gia */
                 <div className="p-5 bg-amber-50/90 border-2 border-dashed border-amber-300 rounded-2xl space-y-4 shadow-sm text-center">
                   <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-200 text-amber-950 font-black rounded-full text-xs animate-pulse">
-                      ⏳ Đang chờ Host xác nhận cọc ({Number(isUserParticipant.depositAmount).toLocaleString('vi-VN')}đ)
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-200 text-amber-950 font-black rounded-full text-xs">
+                      Đang chờ Host xác nhận cọc ({formatMoney(isUserParticipant.depositAmount)})
                     </span>
                     <h4 className="font-bold text-slate-900 text-sm pt-1">
                       Bạn đã đăng ký slot thành công! Vui lòng hoàn tất chuyển khoản cọc.
@@ -874,7 +874,7 @@ export const SessionDetailView: React.FC = () => {
                       <span>
                         {depositQrLoading
                           ? 'Đang tạo mã VietQR...'
-                          : `Xem lại mã VietQR Cọc ${Number(isUserParticipant.depositAmount).toLocaleString('vi-VN')}đ`}
+                          : `Xem lại mã VietQR Cọc ${formatMoney(isUserParticipant.depositAmount)}`}
                       </span>
                     </button>
                   </div>
@@ -920,8 +920,8 @@ export const SessionDetailView: React.FC = () => {
                             Thanh toán tiền sân
                           </span>
                         </div>
-                        <span className="text-base font-black text-slate-950 font-mono">
-                          {Number(isUserParticipant.remainingAmount).toLocaleString('vi-VN')}đ
+                        <span className="text-base font-black text-slate-950">
+                          {formatMoney(isUserParticipant.remainingAmount)}
                         </span>
                       </div>
 
@@ -929,23 +929,23 @@ export const SessionDetailView: React.FC = () => {
                       <div className="text-[11px] text-slate-600 space-y-1.5 bg-white p-3 rounded-xl border border-slate-200/80">
                         <div className="flex justify-between">
                           <span>Giá gốc ca đánh:</span>
-                          <span className="font-semibold text-slate-800">{Number(isUserParticipant.baseFee || isUserParticipant.finalFee).toLocaleString('vi-VN')}đ</span>
+                          <span className="font-semibold text-slate-800">{formatMoney(isUserParticipant.baseFee || isUserParticipant.finalFee)}</span>
                         </div>
                         {Number(isUserParticipant.adjustmentAmount) !== 0 && (
                           <div className="flex justify-between text-rose-600 font-semibold">
                             <span>{isUserParticipant.adjustmentReason || 'Ưu đãi / Giảm giá'}:</span>
-                            <span>{Number(isUserParticipant.adjustmentAmount) > 0 ? '+' : ''}{Number(isUserParticipant.adjustmentAmount).toLocaleString('vi-VN')}đ</span>
+                            <span>{Number(isUserParticipant.adjustmentAmount) > 0 ? '+' : ''}{formatMoney(isUserParticipant.adjustmentAmount)}</span>
                           </div>
                         )}
                         {depositDeducted && (
                           <div className="flex justify-between text-emerald-700 font-medium">
                             <span>Đã cọc giữ chỗ (Khấu trừ):</span>
-                            <span>- {Number(isUserParticipant.depositAmount).toLocaleString('vi-VN')}đ</span>
+                            <span>- {formatMoney(isUserParticipant.depositAmount)}</span>
                           </div>
                         )}
                         <div className="flex justify-between font-bold text-slate-900 pt-1.5 border-t border-slate-100">
                           <span>Số tiền cần thanh toán:</span>
-                          <span className="font-mono text-xs">{Number(isUserParticipant.remainingAmount).toLocaleString('vi-VN')}đ</span>
+                          <span className="text-xs font-bold text-slate-950">{formatMoney(isUserParticipant.remainingAmount)}</span>
                         </div>
                       </div>
 
@@ -1111,7 +1111,7 @@ export const SessionDetailView: React.FC = () => {
                                   : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                               }`}
                             >
-                              🏸 {stats.totalSets} set ({stats.wins}W - {stats.losses}L)
+                              {stats.totalSets} set ({stats.wins}W - {stats.losses}L)
                             </span>
                             {phoneLabel && (
                               <span className="text-xs text-slate-500 font-medium whitespace-nowrap">{phoneLabel}</span>
@@ -1143,7 +1143,7 @@ export const SessionDetailView: React.FC = () => {
                         <span className="block text-xs text-slate-600 font-medium mt-1 whitespace-nowrap">
                           {p.paymentStatus === 'PAID'
                             ? 'Đã xong'
-                            : `Thu: ${Number(p.remainingAmount).toLocaleString()}đ`}
+                            : `Thu: ${formatMoney(p.remainingAmount)}`}
                         </span>
                       </div>
                     </div>
