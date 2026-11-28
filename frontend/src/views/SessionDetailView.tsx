@@ -12,7 +12,6 @@ import { durationHours, formatSessionDateTime, formatVnTime, parseServerDateTime
 import { getEffectiveSessionStatus, isSessionClosed, SESSION_STATUS_LABEL } from '../lib/sessionStatus'
 import { baseFee, formatMoney, hasTwoHourPrice, resolveRequiresDeposit, resolveViewerPricing } from '../lib/pricing'
 import {
-  Clock,
   MapPin,
   Users,
   Clock,
