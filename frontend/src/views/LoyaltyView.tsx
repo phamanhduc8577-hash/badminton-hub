@@ -143,22 +143,22 @@ export const LoyaltyView: React.FC = () => {
     tag: string
     isGrand?: boolean
   }> = [
-    { target: 5, gift: '1 Chai nước tăng lực Revive', desc: 'Bù khoáng & năng lượng tức thì sau set đấu kịch tính', type: 'REVIVE', tier: 'BRONZE', tag: '⚡ Bù khoáng' },
-    { target: 10, gift: 'Voucher giảm 15% tiền slot', desc: 'Trừ trực tiếp vào hóa đơn ca đánh tiếp theo của CLB', type: 'DISCOUNT_15', tier: 'BRONZE', tag: '🏷️ Ưu đãi' },
-    { target: 20, gift: '1 Quấn cán vợt cao cấp', desc: 'Quấn cán vợt cầu lông êm ái, bám tay chống trơn trượt', type: 'GRIP_1', tier: 'SILVER', tag: '🏸 Phụ kiện' },
-    { target: 25, gift: '2 Quấn cán cao su', desc: 'Bộ 2 quấn cán cao su đàn hồi tốt, độ bám siêu dính', type: 'GRIP_2', tier: 'SILVER', tag: '🏸 Phụ kiện' },
-    { target: 30, gift: 'Voucher giảm 20% giá sân', desc: 'Ưu đãi trừ 20% chi phí vào ca đánh kế tiếp', type: 'DISCOUNT_20', tier: 'SILVER', tag: '🏷️ Trợ giá 20%' },
-    { target: 35, gift: 'Voucher giảm 25% giá sân', desc: 'Ưu đãi trừ 25% chi phí cho tay vợt tích cực', type: 'DISCOUNT_25', tier: 'GOLD', tag: '🏷️ Trợ giá 25%' },
-    { target: 40, gift: 'Voucher giảm 30% giá sân', desc: 'Mức trợ giá 30% cực sâu cho thành viên nòng cốt', type: 'DISCOUNT_30', tier: 'GOLD', tag: '🏷️ Trợ giá 30%' },
-    { target: 45, gift: '2 Chai nước Revive ướp lạnh', desc: 'Combo 2 chai bù nước điện giải sảng khoái mát lạnh', type: 'REVIVE_2', tier: 'GOLD', tag: '⚡ Combo 2 chai' },
-    { target: 50, gift: '3 Quấn cán cao su cao cấp', desc: 'Bộ 3 quấn cán cao su chuyên dụng thi đấu cầu lông', type: 'GRIP_3', tier: 'GOLD', tag: '🏸 Set 3 quấn' },
-    { target: 55, gift: '3 Chai nước tăng lực Revive', desc: 'Combo 3 chai Revive tiếp sức thi đấu bùng nổ cùng đồng đội', type: 'REVIVE_3', tier: 'DIAMOND', tag: '⚡ Combo 3 chai' },
-    { target: 60, gift: 'Voucher giảm 30% giá slot', desc: 'Trợ giá 30% slot vào sân cho hội viên kỳ cựu', type: 'DISCOUNT_30', tier: 'DIAMOND', tag: '🏷️ Trợ giá 30%' },
-    { target: 65, gift: 'Voucher giảm 35% giá slot', desc: 'Mức trợ giá 35% tri ân sâu sắc thành viên gắn bó', type: 'DISCOUNT_35', tier: 'DIAMOND', tag: '🏷️ Trợ giá 35%' },
-    { target: 70, gift: '3 Chai nước tăng lực Revive', desc: 'Bổ sung thể lực tối đa cho những trận cầu rực lửa', type: 'REVIVE_3', tier: 'DIAMOND', tag: '⚡ Tiếp sức' },
-    { target: 80, gift: 'Voucher giảm 38% giá slot', desc: 'Ưu đãi giảm 38% chi phí ca đánh tại CLB', type: 'DISCOUNT_38', tier: 'DIAMOND', tag: '🏷️ Siêu giảm 38%' },
-    { target: 90, gift: 'Voucher giảm 40% giá slot', desc: 'Trợ giá khủng 40% cho tay vợt tâm huyết của làng', type: 'DISCOUNT_40', tier: 'LEGEND', tag: '🏷️ Đỉnh nóc 40%' },
-    { target: 100, gift: '1 Đôi vớ Yonex chính hãng', desc: 'Vớ thể thao Yonex dày dặn, thấm hút mồ hôi, êm chân chuẩn thi đấu', type: 'YONEX_SOCKS', tier: 'LEGEND', tag: '👑 Đại thần làng', isGrand: true },
+    { target: 5, gift: '1 Chai nước tăng lực Revive', desc: 'Bù khoáng & năng lượng tức thì sau set đấu kịch tính', type: 'REVIVE', tier: 'BRONZE', tag: 'Bù khoáng' },
+    { target: 10, gift: 'Voucher giảm 15% tiền slot', desc: 'Trừ trực tiếp vào hóa đơn ca đánh tiếp theo của CLB', type: 'DISCOUNT_15', tier: 'BRONZE', tag: 'Ưu đãi 15%' },
+    { target: 20, gift: '1 Quấn cán vợt cao cấp', desc: 'Quấn cán vợt cầu lông êm ái, bám tay chống trơn trượt', type: 'GRIP_1', tier: 'SILVER', tag: 'Phụ kiện' },
+    { target: 25, gift: '2 Quấn cán cao su', desc: 'Bộ 2 quấn cán cao su đàn hồi tốt, độ bám siêu dính', type: 'GRIP_2', tier: 'SILVER', tag: 'Phụ kiện' },
+    { target: 30, gift: 'Voucher giảm 20% giá sân', desc: 'Ưu đãi trừ 20% chi phí vào ca đánh kế tiếp', type: 'DISCOUNT_20', tier: 'SILVER', tag: 'Trợ giá 20%' },
+    { target: 35, gift: 'Voucher giảm 25% giá sân', desc: 'Ưu đãi trừ 25% chi phí cho tay vợt tích cực', type: 'DISCOUNT_25', tier: 'GOLD', tag: 'Trợ giá 25%' },
+    { target: 40, gift: 'Voucher giảm 30% giá sân', desc: 'Mức trợ giá 30% cực sâu cho thành viên nòng cốt', type: 'DISCOUNT_30', tier: 'GOLD', tag: 'Trợ giá 30%' },
+    { target: 45, gift: '2 Chai nước Revive ướp lạnh', desc: 'Combo 2 chai bù nước điện giải sảng khoái mát lạnh', type: 'REVIVE_2', tier: 'GOLD', tag: 'Combo 2 chai' },
+    { target: 50, gift: '3 Quấn cán cao su cao cấp', desc: 'Bộ 3 quấn cán cao su chuyên dụng thi đấu cầu lông', type: 'GRIP_3', tier: 'GOLD', tag: 'Set 3 quấn' },
+    { target: 55, gift: '3 Chai nước tăng lực Revive', desc: 'Combo 3 chai Revive tiếp sức thi đấu bùng nổ cùng đồng đội', type: 'REVIVE_3', tier: 'DIAMOND', tag: 'Combo 3 chai' },
+    { target: 60, gift: 'Voucher giảm 30% giá slot', desc: 'Trợ giá 30% slot vào sân cho hội viên kỳ cựu', type: 'DISCOUNT_30', tier: 'DIAMOND', tag: 'Trợ giá 30%' },
+    { target: 65, gift: 'Voucher giảm 35% giá slot', desc: 'Mức trợ giá 35% tri ân sâu sắc thành viên gắn bó', type: 'DISCOUNT_35', tier: 'DIAMOND', tag: 'Trợ giá 35%' },
+    { target: 70, gift: '3 Chai nước tăng lực Revive', desc: 'Bổ sung thể lực tối đa cho những trận cầu rực lửa', type: 'REVIVE_3', tier: 'DIAMOND', tag: 'Tiếp sức' },
+    { target: 80, gift: 'Voucher giảm 38% giá slot', desc: 'Ưu đãi giảm 38% chi phí ca đánh tại CLB', type: 'DISCOUNT_38', tier: 'DIAMOND', tag: 'Siêu giảm 38%' },
+    { target: 90, gift: 'Voucher giảm 40% giá slot', desc: 'Trợ giá khủng 40% cho tay vợt tâm huyết của làng', type: 'DISCOUNT_40', tier: 'LEGEND', tag: 'Đặc quyền 40%' },
+    { target: 100, gift: '1 Đôi vớ Yonex chính hãng', desc: 'Vớ thể thao Yonex dày dặn, thấm hút mồ hôi, êm chân chuẩn thi đấu', type: 'YONEX_SOCKS', tier: 'LEGEND', tag: 'Tri ân 100 ca', isGrand: true },
   ]
 
   const isVoucherType = (type: string) => type.startsWith('DISCOUNT')
@@ -485,7 +485,7 @@ export const LoyaltyView: React.FC = () => {
                   {m.isGrand && (
                     <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-rose-500 text-white font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-bl-xl shadow-xs flex items-center gap-1">
                       <Crown size={10} />
-                      <span>Bảo vật làng</span>
+                      <span>Mốc 100 ca</span>
                     </div>
                   )}
 
@@ -533,13 +533,13 @@ export const LoyaltyView: React.FC = () => {
                         {m.tag}
                       </div>
                       <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-amber-950 transition">
-                        {isClaimed ? m.gift : isReached ? `Hộp quà mốc ${m.target}` : 'Rương báu bí mật'}
+                        {isClaimed ? m.gift : `Phần thưởng mốc ${m.target}`}
                       </h3>
                       <p className="text-[11px] text-slate-500 font-medium line-clamp-2 mt-1 leading-relaxed min-h-[32px]">
                         {isClaimed
                           ? m.desc
                           : isReached
-                          ? 'Chạm để nổ quà & giải phóng phần thưởng 3D!'
+                          ? 'Chạm để mở và nhận phần thưởng'
                           : `Tích lũy đủ ${m.target} ca để mở khóa phần quà này`}
                       </p>
                     </div>

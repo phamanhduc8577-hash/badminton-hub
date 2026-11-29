@@ -56,6 +56,8 @@ import {
   QrCode,
   Copy,
   Loader2,
+  Clock,
+  Tag,
 } from 'lucide-react'
 
 interface CourtDraft {
@@ -1239,30 +1241,33 @@ export const HostDashboardView: React.FC = () => {
             </div>
           )}
 
-          {/* Desktop: bảng */}
+          {/* Desktop: bảng quản lý người chơi & hóa đơn chuẩn SaaS */}
           {visibleParticipants.length > 0 && (
-            <div className="hidden md:block saas-card rounded-2xl p-6 sm:p-8 space-y-4">
-              <div className="flex items-center justify-between pb-3.5 border-b border-slate-200">
-                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <UserCheck size={16} className="text-slate-900" />
-                  <span>Quản lý danh sách người chơi & Hóa đơn</span>
-                </h2>
-                <span className="text-xs text-slate-600 font-medium">Duyệt vào sân, xác nhận cọc và thu tiền</span>
+            <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+                <div className="flex items-center gap-2">
+                  <UserCheck size={16} className="text-slate-700" />
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Quản lý danh sách người chơi & Hóa đơn
+                  </h2>
+                  <span className="text-xs text-slate-400 font-normal">({visibleParticipants.length} người)</span>
+                </div>
+                <span className="text-xs text-slate-500 font-normal">Duyệt vào sân, xác nhận cọc và thu tiền</span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
-                      <th className="py-3 px-3 whitespace-nowrap">#</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Người chơi</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Phân loại</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Số set & Sân vừa đánh</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Điểm danh</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Cọc giữ chỗ</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Hóa đơn</th>
-                      <th className="py-3 px-3 whitespace-nowrap">Trạng thái thu</th>
-                      <th className="py-3 px-3 text-right whitespace-nowrap">Thao tác Host</th>
+                    <tr className="border-b border-slate-200/80 bg-slate-50/75 text-slate-500 font-semibold text-[11px]">
+                      <th className="py-3 px-4 whitespace-nowrap w-10">#</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Người chơi</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Phân loại</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Số set & Sân</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Điểm danh</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Cọc giữ chỗ</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Hóa đơn</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Trạng thái thu</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1276,82 +1281,59 @@ export const HostDashboardView: React.FC = () => {
                       const removeBlock = removeBlockReason(p)
 
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50 transition" aria-busy={rowPending || undefined}>
-                          <td className="py-3.5 px-3 font-bold text-slate-400">{idx + 1}</td>
+                        <tr key={p.id} className="hover:bg-slate-50/80 transition-colors" aria-busy={rowPending || undefined}>
+                          <td className="py-3 px-4 font-medium text-slate-400">{idx + 1}</td>
 
-                          <td className="py-3.5 px-3">
+                          <td className="py-3 px-4">
                             <div className="flex items-center gap-2.5">
                               <DuckMascot
                                 src={p.avatarUrl || '/duck-mascot.png'}
-                                size={34}
-                                rounded="xl"
-                                className="shrink-0 border border-slate-200 shadow-xs"
+                                size={32}
+                                rounded="lg"
+                                className="shrink-0 border border-slate-200/80"
                               />
-                              <div>
-                                <span className="font-bold text-slate-900 block text-sm">{name}</span>
-                                <span className="text-[10px] text-slate-500">{p.phone || 'Chưa có SĐT'}</span>
+                              <div className="min-w-0">
+                                <span className="font-semibold text-slate-900 block text-xs truncate">{name}</span>
+                                <span className="text-[11px] text-slate-500 block">{p.phone || 'Chưa có SĐT'}</span>
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-3">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`text-[9px] px-2 py-0.5 rounded font-bold ${
-                                  p.gender === 'FEMALE'
-                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                    : 'bg-blue-50 text-blue-700 border border-blue-200'
-                                }`}
-                              >
-                                {p.gender === 'FEMALE' ? 'Nữ' : 'Nam'}
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-1.5 text-xs">
+                              <span className={`font-medium ${p.isGuest ? 'text-amber-700' : 'text-slate-700'}`}>
+                                {p.isGuest ? 'Vãng lai' : 'Cố định'}
                               </span>
-                              {p.isGuest ? (
-                                <span className="text-[9px] px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded font-bold">
-                                  Vãng lai
-                                </span>
-                              ) : (
-                                <span className="text-[9px] px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded font-bold">
-                                  Cố định
-                                </span>
-                              )}
+                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-500 text-[11px]">{p.gender === 'FEMALE' ? 'Nữ' : 'Nam'}</span>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-3">
-                            <div className="space-y-1">
+                          <td className="py-3 px-4">
+                            <div>
                               <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`text-xs font-black px-2 py-0.5 rounded-lg border ${
-                                    stats.totalSets === 0
-                                      ? 'bg-rose-50 text-rose-700 border-rose-300'
-                                      : stats.totalSets < minTargetSets
-                                      ? 'bg-amber-50 text-amber-800 border-amber-300'
-                                      : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                  }`}
-                                >
-                                  🏸 {stats.totalSets} set
+                                <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                                  {stats.totalSets > 0 ? `${stats.totalSets} set` : '0 set'}
                                 </span>
-                                <span className="text-[10px] text-slate-500 font-semibold">
-                                  ({stats.wins} Win - {stats.losses} Lose)
+                                <span className="text-[11px] text-slate-400">
+                                  ({stats.wins}W - {stats.losses}L)
                                 </span>
                               </div>
                               {stats.lastCourt && (
-                                <span className="text-[10px] text-slate-500 flex items-center gap-0.5">
-                                  <MapPin size={10} className="text-slate-400" />
-                                  <span>
-                                    Vừa đánh: <b>{stats.lastCourt}</b>
-                                  </span>
+                                <span className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                  <MapPin size={10} className="text-slate-400 shrink-0" />
+                                  <span>Vừa đánh: {stats.lastCourt}</span>
                                 </span>
                               )}
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-3">
+                          <td className="py-3 px-4">
                             {isCheckedIn ? (
                               <div className="flex items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md text-emerald-800 bg-emerald-50 border border-emerald-200/60 whitespace-nowrap">
                                   {rowPending ? (
-                                    <Loader2 size={11} className="animate-spin" />
+                                    <Loader2 size={11} className="animate-spin text-emerald-600" />
                                   ) : (
                                     <CheckCircle2 size={11} className="text-emerald-600" />
                                   )}
@@ -1360,144 +1342,142 @@ export const HostDashboardView: React.FC = () => {
                                 <button
                                   onClick={() => setConfirmCancelCheckinId(p.id)}
                                   disabled={rowPending}
-                                  className="min-h-8 min-w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                  title="Hủy điểm danh (dùng khi lỡ bấm duyệt nhầm)"
+                                  className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
+                                  title="Hủy điểm danh"
                                   aria-label={`Hủy điểm danh ${name}`}
                                 >
-                                  <Undo2 size={13} />
+                                  <Undo2 size={12} />
                                 </button>
                               </div>
                             ) : p.checkinStatus === 'ABSENT' ? (
-                              <span className="text-[10px] text-slate-400 font-semibold">Vắng</span>
+                              <span className="text-[11px] text-slate-400 font-medium">Vắng</span>
                             ) : (
                               <button
                                 onClick={() => manualCheckinMutation.mutate(p.id)}
                                 disabled={rowPending}
-                                className="group inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold whitespace-nowrap bg-white hover:bg-emerald-50 text-slate-600 hover:text-emerald-800 border border-dashed border-slate-300 hover:border-emerald-400 shadow-2xs hover:shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                                title="Duyệt điểm danh thủ công cho người này"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-700 bg-white hover:bg-slate-50 hover:text-slate-900 border border-slate-200/90 shadow-2xs hover:border-slate-300 transition active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                title="Duyệt điểm danh thủ công"
                               >
                                 {rowPending ? (
-                                  <Loader2 size={13} className="animate-spin" />
+                                  <Loader2 size={11} className="animate-spin text-slate-400" />
                                 ) : (
-                                  <Square size={13} className="text-slate-400 group-hover:text-emerald-600 transition" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
                                 )}
-                                <span>{rowPending ? 'Đang lưu...' : 'Chưa đến (Bấm duyệt)'}</span>
+                                <span>{rowPending ? 'Đang lưu...' : 'Chưa đến (Duyệt)'}</span>
                               </button>
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3">
+                          <td className="py-3 px-4">
                             {p.checkinStatus === 'ABSENT' ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
-                                Đã hủy (Giữ cọc)
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Giữ cọc
                               </span>
                             ) : isPaid ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap flex items-center gap-1 w-fit">
-                                <CheckCircle2 size={10} className="text-emerald-600" />
-                                <span>Hoàn tất</span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                                <CheckCircle2 size={11} className="text-emerald-600" /> Hoàn tất
                               </span>
                             ) : !p.isGuest ? (
-                              <span className="text-slate-400 text-[10px] whitespace-nowrap font-medium">Cố định</span>
+                              <span className="text-slate-400 text-xs font-normal">—</span>
                             ) : Number(p.depositAmount) === 0 || p.depositStatus === 'NONE' ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
-                                Miễn cọc
-                              </span>
+                              <span className="text-slate-500 text-xs font-normal">Miễn cọc</span>
                             ) : (
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-lg whitespace-nowrap ${
-                                  p.depositStatus === 'PAID'
-                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                    : p.depositStatus === 'FORFEITED'
-                                    ? 'bg-purple-50 text-purple-800 border border-purple-200'
-                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
-                                }`}
-                              >
-                                {p.depositStatus === 'PAID'
-                                  ? 'Đã nhận cọc'
-                                  : p.depositStatus === 'FORFEITED'
-                                  ? 'Cọc đã vào quỹ'
-                                  : p.depositStatus === 'REFUNDED'
-                                  ? 'Đã hoàn cọc'
-                                  : 'Chờ duyệt cọc'}
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="py-3.5 px-3">
-                            <span className="text-sm font-black text-slate-950 block tracking-tight whitespace-nowrap">
-                              {formatVnd(p.finalFee)}
-                            </span>
-                            {!isPaid && p.checkinStatus !== 'ABSENT' && (
-                              <span className="text-[10px] font-bold text-slate-700 block whitespace-nowrap mt-0.5">
-                                Còn thu: {formatVnd(p.remainingAmount)}
-                                {p.depositStatus === 'PAID' && Number(p.depositAmount) > 0 && (
-                                  <span className="text-emerald-700"> (đã trừ cọc {formatVnd(p.depositAmount)})</span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap">
+                                {p.depositStatus === 'PAID' ? (
+                                  <span className="text-emerald-700 inline-flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Đã nhận cọc
+                                  </span>
+                                ) : p.depositStatus === 'FORFEITED' ? (
+                                  <span className="text-purple-700 inline-flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-purple-500" /> Vào quỹ
+                                  </span>
+                                ) : p.depositStatus === 'REFUNDED' ? (
+                                  <span className="text-slate-600 inline-flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400" /> Đã hoàn
+                                  </span>
+                                ) : (
+                                  <span className="text-amber-700 inline-flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Chờ cọc
+                                  </span>
                                 )}
                               </span>
                             )}
-                            {p.slotWindow ? (
-                              <span className="text-[10px] text-slate-800 font-bold block whitespace-nowrap bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 rounded-md mt-1">
-                                ⏱️ {p.slotWindow}
+                          </td>
+
+                          <td className="py-3 px-4">
+                            <div>
+                              <span className="text-xs font-semibold text-slate-900 block tabular-nums whitespace-nowrap">
+                                {formatVnd(p.finalFee)}
                               </span>
-                            ) : p.durationHours ? (
-                              <span className="text-[10px] text-slate-800 font-bold block whitespace-nowrap bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 rounded-md mt-1">
-                                ⏱️ Đánh {p.durationHours}h
+                              {!isPaid && p.checkinStatus !== 'ABSENT' && (
+                                <span className="text-[11px] text-slate-500 block whitespace-nowrap mt-0.5">
+                                  Còn thu: <strong className="text-slate-800 font-semibold">{formatVnd(p.remainingAmount)}</strong>
+                                  {p.depositStatus === 'PAID' && Number(p.depositAmount) > 0 && (
+                                    <span className="text-emerald-700 text-[10px] block">
+                                      (đã trừ cọc {formatVnd(p.depositAmount)})
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                              {p.slotWindow ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium mt-1">
+                                  <Clock size={10} className="text-slate-400" />
+                                  <span>{p.slotWindow}</span>
+                                </span>
+                              ) : p.durationHours ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 font-medium mt-1">
+                                  <Clock size={10} className="text-slate-400" />
+                                  <span>Đánh {p.durationHours}h</span>
+                                </span>
+                              ) : null}
+                              {p.adjustmentAmount !== 0 && (
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] font-medium block whitespace-nowrap mt-0.5 ${
+                                    p.adjustmentAmount < 0 ? 'text-emerald-700' : 'text-amber-700'
+                                  }`}
+                                >
+                                  <Tag size={10} />
+                                  <span>
+                                    {p.adjustmentReason ? `${p.adjustmentReason}: ` : 'Điều chỉnh: '}
+                                    {p.adjustmentAmount > 0 ? '+' : ''}
+                                    {formatVnd(p.adjustmentAmount)}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          <td className="py-3 px-4">
+                            {isPaid ? (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/60 whitespace-nowrap">
+                                <CheckCircle2 size={11} className="text-emerald-600" />
+                                <span>Đã thu ({paymentMethodLabel(p.paymentMethod)})</span>
                               </span>
-                            ) : null}
-                            {p.adjustmentAmount !== 0 && (
-                              <span
-                                className={`text-[10px] font-bold block whitespace-nowrap mt-0.5 ${
-                                  p.adjustmentAmount < 0 ? 'text-rose-600' : 'text-amber-700'
-                                }`}
-                              >
-                                {p.adjustmentReason ? `🎁 ${p.adjustmentReason}: ` : 'Điều chỉnh: '}
-                                {p.adjustmentAmount > 0 ? '+' : ''}
-                                {formatVnd(p.adjustmentAmount)}
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-200/80 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                <span>{p.paymentMethod ? `Chưa thu (${paymentMethodLabel(p.paymentMethod)})` : 'Chưa thu'}</span>
                               </span>
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3">
-                            <span
-                              className={`inline-block text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${
-                                isPaid
-                                  ? p.paymentMethod === 'CASH'
-                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                                    : 'bg-indigo-50 text-indigo-800 border border-indigo-300'
-                                  : p.paymentMethod === 'CASH'
-                                  ? 'bg-amber-50 text-amber-900 border border-amber-300'
-                                  : p.paymentMethod === 'VIETQR'
-                                  ? 'bg-blue-50 text-blue-900 border border-blue-300'
-                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              }`}
-                            >
-                              {isPaid
-                                ? `Đã thanh toán (${paymentMethodLabel(p.paymentMethod)})`
-                                : p.paymentMethod === 'CASH'
-                                ? 'Chưa thanh toán (Tiền mặt)'
-                                : p.paymentMethod === 'VIETQR'
-                                ? 'Chưa thanh toán (Chuyển khoản)'
-                                : 'Chưa thanh toán'}
-                            </span>
-                          </td>
-
-                          <td className="py-3.5 px-3 text-right">
+                          <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                               {canConfirmDeposit(p) && (
                                 <button
                                   onClick={() => confirmDepositMutation.mutate(p.id)}
                                   disabled={rowPending}
-                                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-bold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 rounded-md text-[11px] font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Xác nhận đã nhận cọc vãng lai"
                                 >
-                                  {rowPending ? 'Đang xử lý...' : 'Đã nhận cọc'}
+                                  {rowPending ? 'Đang lưu...' : 'Đã nhận cọc'}
                                 </button>
                               )}
 
                               <button
                                 onClick={() => openEditBill(p)}
                                 disabled={!!editBlock || rowPending}
-                                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                                 title={editBlock ?? 'Điều chỉnh tiền (về sớm, sự cố...)'}
                                 aria-label={`Sửa hóa đơn ${name}`}
                               >
@@ -1508,11 +1488,11 @@ export const HostDashboardView: React.FC = () => {
                                 <button
                                   onClick={() => setUndoPaymentId(p.id)}
                                   disabled={rowPending}
-                                  className="px-2.5 py-1.5 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-lg text-[10px] font-bold transition flex items-center gap-1 disabled:opacity-50"
+                                  className="px-2 py-1 bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 rounded-md text-[11px] font-medium transition flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                                   title="Hoàn tác thu tiền (bấm nhầm, sai hình thức...)"
                                 >
                                   <RotateCcw size={11} />
-                                  <span>Hoàn tác thu</span>
+                                  <span>Hoàn tác</span>
                                 </button>
                               )}
 
@@ -1520,22 +1500,21 @@ export const HostDashboardView: React.FC = () => {
                                 <button
                                   onClick={() => setSettlingId(p.id)}
                                   disabled={rowPending}
-                                  className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-[11px] shadow transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-md text-[11px] shadow-2xs hover:shadow-xs transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                   Thu tiền
                                 </button>
                               )}
 
-                              {/* Xóa nằm tách riêng, có khoảng cách với nút Thu tiền */}
                               {!isCheckedIn && p.checkinStatus !== 'ABSENT' && (
                                 <button
                                   onClick={() => openRemove(p)}
                                   disabled={!!removeBlock || rowPending}
-                                  className="ml-2 p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer disabled:opacity-20 disabled:cursor-not-allowed"
                                   title={removeBlock ?? 'Hủy đăng ký / Xóa slot nhường cho người khác'}
                                   aria-label={`Xóa ${name} khỏi ca`}
                                 >
-                                  <Trash2 size={14} />
+                                  <Trash2 size={13} />
                                 </button>
                               )}
                             </div>
