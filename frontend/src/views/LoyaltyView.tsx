@@ -19,8 +19,6 @@ import {
   Calendar as CalendarIcon,
   Sparkles,
   Crown,
-  Flame,
-  Shield,
 } from 'lucide-react'
 
 /** Ngày 1 của tháng hiện tại theo giờ Việt Nam */
@@ -674,45 +672,29 @@ export const LoyaltyView: React.FC = () => {
                 const isAttended = dayRecords.length > 0
                 const isToday = dateKey === todayKey
                 const dayLabel = `${String(dayNum).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`
-                const CellTag = isAttended ? 'button' : 'div'
 
-                return (
-                  <CellTag
-                    key={dateKey}
-                    {...(isAttended
-                      ? {
-                          type: 'button' as const,
-                          onClick: () => setSelectedDay({ label: dayLabel, records: dayRecords }),
-                          'aria-label': `Ngày ${dayLabel}: đã ra sân ${dayRecords.length} ca`,
-                        }
-                      : {})}
-                    className={`min-h-[58px] sm:min-h-[72px] p-2 flex flex-col justify-between text-left transition-all relative ${
-                      isAttended
-                        ? 'bg-emerald-50/40 hover:bg-emerald-100/60 cursor-pointer group'
-                        : 'bg-white hover:bg-slate-50/60'
-                    }`}
-                  >
-                    {/* Top Row: Số ngày & Badge Hôm nay / Checkin */}
-                    <div className="flex items-center justify-between w-full">
-                      <span
-                        className={`text-xs font-semibold tabular-nums leading-none ${
-                          isToday
-                            ? 'w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-2xs'
-                            : isAttended
-                            ? 'text-emerald-950 font-bold'
-                            : 'text-slate-700'
-                        }`}
-                      >
-                        {dayNum}
-                      </span>
-
-                      {isAttended && (
+                if (isAttended) {
+                  return (
+                    <button
+                      key={dateKey}
+                      type="button"
+                      onClick={() => setSelectedDay({ label: dayLabel, records: dayRecords })}
+                      aria-label={`Ngày ${dayLabel}: đã ra sân ${dayRecords.length} ca`}
+                      className="min-h-[58px] sm:min-h-[72px] p-2 flex flex-col justify-between text-left transition-all relative bg-emerald-50/40 hover:bg-emerald-100/60 cursor-pointer group"
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span
+                          className={`text-xs font-semibold tabular-nums leading-none ${
+                            isToday
+                              ? 'w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-2xs'
+                              : 'text-emerald-950 font-bold'
+                          }`}
+                        >
+                          {dayNum}
+                        </span>
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 sm:hidden" />
-                      )}
-                    </div>
+                      </div>
 
-                    {/* Bottom Status: Linear Badge */}
-                    {isAttended ? (
                       <div className="mt-1">
                         <div className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold truncate max-w-full">
                           <Check size={10} strokeWidth={3} className="shrink-0" />
@@ -723,10 +705,28 @@ export const LoyaltyView: React.FC = () => {
                           <span>{dayRecords.length} ca</span>
                         </div>
                       </div>
-                    ) : (
-                      <div className="h-4" />
-                    )}
-                  </CellTag>
+                    </button>
+                  )
+                }
+
+                return (
+                  <div
+                    key={dateKey}
+                    className="min-h-[58px] sm:min-h-[72px] p-2 flex flex-col justify-between text-left transition-all relative bg-white hover:bg-slate-50/60"
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span
+                        className={`text-xs font-semibold tabular-nums leading-none ${
+                          isToday
+                            ? 'w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-2xs'
+                            : 'text-slate-700'
+                        }`}
+                      >
+                        {dayNum}
+                      </span>
+                    </div>
+                    <div className="h-4" />
+                  </div>
                 )
               })}
             </div>

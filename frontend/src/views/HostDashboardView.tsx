@@ -48,7 +48,6 @@ import {
   CheckCircle2,
   Plus,
   Trash2,
-  Square,
   Undo2,
   RotateCcw,
   Settings2,

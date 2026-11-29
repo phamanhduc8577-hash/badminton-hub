@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LoginView } from '../views/LoginView'
 import { useAuthStore } from '../store/useAuthStore'
+import { ToastProvider } from '../components/ToastProvider'
 
 // Mock react-router-dom navigate
 const mockNavigate = vi.fn()
@@ -22,7 +23,9 @@ const createWrapper = () => {
   })
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter>
+        <ToastProvider>{children}</ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   )
 }
