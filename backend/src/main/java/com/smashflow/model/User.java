@@ -79,6 +79,16 @@ public class User {
 
     private java.time.LocalDate lastPasswordResetDate;
 
+    @Column(name = "password_reset_otp")
+    private String passwordResetOtp;
+
+    @Column(name = "password_reset_otp_expiry")
+    private LocalDateTime passwordResetOtpExpiry;
+
+    @Column(name = "failed_password_reset_otp_attempts")
+    @Builder.Default
+    private Integer failedPasswordResetOtpAttempts = 0;
+
     /** Tăng mỗi khi đổi mật khẩu / bị xóa / Host reset mật khẩu → mọi JWT cũ (claim "tv") hết hiệu lực. */
     @Column(name = "token_version")
     @Builder.Default

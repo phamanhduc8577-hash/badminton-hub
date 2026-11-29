@@ -21,8 +21,15 @@ public class JwtProvider {
 
     public JwtProvider(@Value("${jwt.secret}") String secret,
                        @Value("${jwt.expiration}") long expiration) {
+        boolean isProduction = Boolean.parseBoolean(System.getenv("RENDER"))
+                || "prod".equalsIgnoreCase(System.getProperty("spring.profiles.active"))
+                || (System.getenv("DB_URL") != null && !System.getenv("DB_URL").contains("localhost"));
+
         if (INSECURE_DEFAULT_SECRET.equals(secret)) {
-            log.error("!!! BẢO MẬT: JWT_SECRET chưa được đặt, đang dùng secret mặc định công khai trong mã nguồn. Hãy đặt biến môi trường JWT_SECRET trên Render ngay !!!");
+            if (isProduction) {
+                throw new IllegalStateException("LỖI AN NINH NGHIÊM TRỌNG: Ứng dụng đang chạy trên môi trường Production nhưng biến môi trường JWT_SECRET chưa được thiết lập!");
+            }
+            log.warn("CẢNH BÁO AN NINH (Dev/Local): JWT_SECRET chưa được đặt, đang dùng secret mặc định. Hãy đặt biến môi trường JWT_SECRET khi triển khai!");
         } else {
             log.info("JWT_SECRET đã được cấu hình từ biến môi trường.");
         }

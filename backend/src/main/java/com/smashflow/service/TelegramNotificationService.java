@@ -236,19 +236,19 @@ public class TelegramNotificationService {
     }
 
     /**
-     * Template: Password Reset Request Notice
+     * Template: Password Reset OTP Request Notice
      */
-    public void notifyForgotPasswordRequest(String playerName, String phone, String defaultPassword, int countToday, int maxPerDay) {
+    public void notifyForgotPasswordRequest(String playerName, String phone, String otpCode, int countToday, int maxPerDay) {
         String msg = String.format(
                 "🔐 <b>[SmashFlow] YÊU CẦU ĐẶT LẠI MẬT KHẨU!</b>\n\n" +
                 "👤 <b>Thành viên:</b> %s\n" +
                 "📞 <b>Số điện thoại:</b> <code>%s</code>\n" +
-                "🔑 <b>Mật khẩu tạm đã cấp:</b> <code>%s</code>\n" +
+                "🔢 <b>Mã xác thực OTP (15 phút):</b> <code>%s</code>\n" +
                 "📊 <b>Hạn mức trong ngày:</b> Lần %d/%d hôm nay\n\n" +
-                "<i>💡 Host vui lòng thông báo mật khẩu này cho thành viên, hoặc thành viên đã có thể đăng nhập bằng mật khẩu tạm trên và đổi mật khẩu mới trong Hồ sơ!</i>",
+                "<i>💡 Host vui lòng thông báo mã OTP 6 số này cho thành viên để nhập trên Web và đặt mật khẩu mới (Mã có hiệu lực trong 15 phút, nhập sai quá 5 lần sẽ bị hủy). Mật khẩu hiện tại của thành viên KHÔNG bị thay đổi cho đến khi nhập đúng OTP!</i>",
                 escapeHtml(playerName),
                 escapeHtml(phone),
-                escapeHtml(defaultPassword),
+                escapeHtml(otpCode),
                 countToday,
                 maxPerDay
         );

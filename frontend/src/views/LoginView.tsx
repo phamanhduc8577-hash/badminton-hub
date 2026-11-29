@@ -18,6 +18,8 @@ import {
   Camera,
   Send,
   ArrowLeft,
+  KeyRound,
+  ShieldCheck,
 } from 'lucide-react'
 
 export const LoginView: React.FC = () => {
@@ -41,10 +43,13 @@ export const LoginView: React.FC = () => {
 
   const [isRegister, setIsRegister] = useState(false)
   const [isForgotPassword, setIsForgotPassword] = useState(false)
+  const [isResetWithOtp, setIsResetWithOtp] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [forgotSuccess, setForgotSuccess] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [otp, setOtp] = useState('')
+  const [newPassword, setNewPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [gender, setGender] = useState<'MALE' | 'FEMALE'>('MALE')
   const [membershipChoice, setMembershipChoice] = useState<'FIXED' | 'CASUAL'>('CASUAL')
@@ -97,7 +102,6 @@ export const LoginView: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    setForgotSuccess('')
     setLoading(true)
 
     try {
@@ -109,8 +113,35 @@ export const LoginView: React.FC = () => {
           setLoading(false)
           return
         }
-        const res = await api.post('/auth/forgot-password', { phone: cleanPhone })
-        setForgotSuccess(res.data?.message || 'Đã gửi yêu cầu cấp lại mật khẩu đến Host qua Telegram!')
+
+        if (isResetWithOtp) {
+          const cleanOtp = otp.trim()
+          if (!cleanOtp || cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
+            setError('Mã OTP phải gồm đúng 6 chữ số!')
+            setLoading(false)
+            return
+          }
+
+          if (newPassword.trim().length < 6) {
+            setError('Mật khẩu mới phải có ít nhất 6 ký tự!')
+            setLoading(false)
+            return
+          }
+
+          const res = await api.post('/auth/reset-password', {
+            phone: cleanPhone,
+            otp: cleanOtp,
+            newPassword: newPassword.trim(),
+          })
+
+          setAuth(res.data, res.data.token)
+          showToast('🎉 Đặt lại mật khẩu thành công! Đã tự động đăng nhập.', 'success')
+          navigate(redirectPath)
+        } else {
+          const res = await api.post('/auth/forgot-password', { phone: cleanPhone })
+          setForgotSuccess(res.data?.message || 'Đã gửi mã xác thực OTP tới Host qua Telegram!')
+          setIsResetWithOtp(true)
+        }
       } else if (isRegister) {
         const cleanPhone = phone.trim()
         const phoneRegex = /^(0[35789])[0-9]{8}$/
@@ -198,7 +229,13 @@ export const LoginView: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setIsForgotPassword(false)
+              if (isResetWithOtp && !forgotSuccess) {
+                setIsResetWithOtp(false)
+              } else {
+                setIsForgotPassword(false)
+                setIsResetWithOtp(false)
+                setForgotSuccess('')
+              }
               setError('')
             }}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-950 transition cursor-pointer"
@@ -214,51 +251,41 @@ export const LoginView: React.FC = () => {
       <div className="space-y-1">
         <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
           {isForgotPassword
-            ? 'Khôi phục mật khẩu'
+            ? isResetWithOtp
+              ? 'Đặt lại mật khẩu'
+              : 'Khôi phục mật khẩu'
             : isRegister
             ? 'Đăng ký thành viên'
             : 'Đăng nhập hệ thống'}
         </h2>
         <p className="text-xs text-slate-500 font-medium">
           {isForgotPassword
-            ? 'Gửi yêu cầu xác nhận tới Telegram của Host'
+            ? isResetWithOtp
+              ? 'Nhập mã OTP 6 số từ Host và mật khẩu mới'
+              : 'Gửi yêu cầu nhận mã xác thực OTP tới Telegram của Host'
             : isRegister
             ? 'Điền thông tin để tạo tài khoản tham gia CLB'
             : 'Chào mừng trở lại! Vui lòng đăng nhập để tiếp tục'}
         </p>
       </div>
 
-      {forgotSuccess ? (
-        <div className="space-y-4 py-2">
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-2">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {forgotSuccess && (
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-1.5">
             <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs">
-              <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-              <span>Yêu cầu đã được gửi thành công!</span>
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <span>Yêu cầu OTP đã được gửi thành công!</span>
             </div>
             <p className="text-xs text-emerald-900 leading-relaxed font-medium">
               {forgotSuccess}
             </p>
-            <p className="text-[11px] text-slate-500 pt-2 border-t border-emerald-200/60">
-              💡 Host đã nhận được thông báo qua Telegram. Vui lòng liên hệ Host để nhận mật khẩu tạm thời.
+            <p className="text-[11px] text-slate-500 pt-1.5 border-t border-emerald-200/60">
+              💡 Host đã nhận mã OTP qua Telegram. Hãy lấy mã từ Host và nhập vào ô bên dưới (hiệu lực 15 phút).
             </p>
           </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setIsForgotPassword(false)
-              setForgotSuccess('')
-              setError('')
-            }}
-            className="w-full min-h-11 py-2.5 bg-slate-950 hover:bg-slate-800 font-bold text-white text-xs rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <ArrowLeft size={15} />
-            <span>Quay lại Đăng nhập</span>
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {isRegister && !isForgotPassword && (
+        {isRegister && !isForgotPassword && (
             <div>
               <label htmlFor={isMobileModal ? 'auth-fullname-m' : 'auth-fullname'} className="block text-xs font-bold text-slate-700 mb-1.5">
                 Họ và tên
@@ -300,6 +327,87 @@ export const LoginView: React.FC = () => {
               />
             </div>
           </div>
+
+          {isForgotPassword && !isResetWithOtp && (
+            <div className="flex items-center justify-between pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsResetWithOtp(true)
+                  setError('')
+                }}
+                className="text-xs font-bold text-slate-600 hover:text-slate-950 transition cursor-pointer flex items-center gap-1.5"
+              >
+                <KeyRound size={13} className="text-slate-500" />
+                <span>Đã có mã OTP từ Host? Nhập mã ngay</span>
+              </button>
+            </div>
+          )}
+
+          {isForgotPassword && isResetWithOtp && (
+            <>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor={isMobileModal ? 'auth-otp-m' : 'auth-otp'} className="block text-xs font-bold text-slate-700">
+                    Mã xác thực OTP (6 chữ số)
+                  </label>
+                  <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/60">
+                    Host cấp qua Telegram
+                  </span>
+                </div>
+                <div className="relative">
+                  <KeyRound className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
+                  <input
+                    id={isMobileModal ? 'auth-otp-m' : 'auth-otp'}
+                    name="otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    required
+                    placeholder="123456"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="w-full min-h-11 bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 shadow-2xs font-mono font-bold tracking-widest text-center"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor={isMobileModal ? 'auth-newpassword-m' : 'auth-newpassword'} className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Mật khẩu mới
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
+                  <input
+                    id={isMobileModal ? 'auth-newpassword-m' : 'auth-newpassword'}
+                    name="newPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    placeholder="Tối thiểu 6 ký tự"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full min-h-11 bg-white border border-slate-200 rounded-xl py-2.5 pl-10 pr-4 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 shadow-2xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsResetWithOtp(false)
+                    setForgotSuccess('')
+                    setError('')
+                  }}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800 transition cursor-pointer"
+                >
+                  ← Gửi lại yêu cầu mã OTP tới Host
+                </button>
+              </div>
+            </>
+          )}
 
           {!isForgotPassword && (
             <div>
@@ -484,10 +592,17 @@ export const LoginView: React.FC = () => {
             className="w-full min-h-11 py-3 bg-slate-950 hover:bg-slate-800 font-bold text-white text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50 mt-4 cursor-pointer"
           >
             {isForgotPassword ? (
-              <>
-                <Send size={15} />
-                <span>{loading ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu tới Host'}</span>
-              </>
+              isResetWithOtp ? (
+                <>
+                  <ShieldCheck size={15} />
+                  <span>{loading ? 'Đang xác nhận...' : 'Xác nhận đặt lại mật khẩu'}</span>
+                </>
+              ) : (
+                <>
+                  <Send size={15} />
+                  <span>{loading ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu OTP tới Host'}</span>
+                </>
+              )
             ) : isRegister ? (
               <>
                 <UserPlus size={15} />
@@ -501,7 +616,6 @@ export const LoginView: React.FC = () => {
             )}
           </button>
         </form>
-      )}
     </>
   )
 

@@ -47,22 +47,81 @@ public class AuthService {
         user.setDailyPasswordResetCount(newDailyCount);
         user.setLastPasswordResetDate(today);
 
-        // Generate temporary default password
-        String defaultTempPassword = "smash" + (1000 + (int)(Math.random() * 9000));
-        user.setPassword(passwordEncoder.encode(defaultTempPassword));
+        // Generate 6-digit secure OTP without invalidating user's current password
+        java.security.SecureRandom secureRandom = new java.security.SecureRandom();
+        String otp = String.format("%06d", secureRandom.nextInt(1_000_000));
+        user.setPasswordResetOtp(passwordEncoder.encode(otp));
+        user.setPasswordResetOtpExpiry(java.time.LocalDateTime.now().plusMinutes(15));
+        user.setFailedPasswordResetOtpAttempts(0);
         userRepository.save(user);
 
-        // Notify Host via Telegram
+        // Notify Host via Telegram with the OTP
         try {
-            telegramNotificationService.notifyForgotPasswordRequest(user.getFullName(), user.getPhone(), defaultTempPassword, newDailyCount, maxResetLimit);
+            telegramNotificationService.notifyForgotPasswordRequest(user.getFullName(), user.getPhone(), otp, newDailyCount, maxResetLimit);
         } catch (Exception ignored) {}
 
         return com.smashflow.dto.ForgotPasswordResponse.builder()
-                .message("Yêu cầu khôi phục mật khẩu (Lần " + newDailyCount + "/" + maxResetLimit + " hôm nay) đã được gửi đến Host qua Telegram! Vui lòng liên hệ Host hoặc kiểm tra tin nhắn với Host để nhận mật khẩu tạm thời.")
+                .message("Mã xác thực OTP (Lần " + newDailyCount + "/" + maxResetLimit + " hôm nay) đã được gửi đến Host qua Telegram! Vui lòng liên hệ Host để nhận mã OTP và nhập vào bước tiếp theo để đặt mật khẩu mới.")
                 .fullName(user.getFullName())
                 .resetCountToday(newDailyCount)
                 .maxResetPerDay(maxResetLimit)
                 .build();
+    }
+
+    @Transactional
+    public AuthResponse resetPassword(com.smashflow.dto.ResetPasswordRequest request) {
+        String phone = request.getPhone() != null ? request.getPhone().trim() : "";
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(() -> new RuntimeException("Số điện thoại không tồn tại trong hệ thống!"));
+
+        if (Boolean.TRUE.equals(user.getDeleted())) {
+            throw new RuntimeException("Tài khoản này đã bị khóa hoặc xóa!");
+        }
+
+        if (user.getPasswordResetOtp() == null || user.getPasswordResetOtpExpiry() == null) {
+            throw new RuntimeException("Bạn chưa yêu cầu mã OTP hoặc mã OTP đã được sử dụng. Vui lòng bấm Quên mật khẩu để lấy mã mới!");
+        }
+
+        if (java.time.LocalDateTime.now().isAfter(user.getPasswordResetOtpExpiry())) {
+            user.setPasswordResetOtp(null);
+            user.setPasswordResetOtpExpiry(null);
+            user.setFailedPasswordResetOtpAttempts(0);
+            userRepository.save(user);
+            throw new RuntimeException("Mã OTP đã hết hạn (chỉ có hiệu lực trong 15 phút)! Vui lòng yêu cầu mã mới.");
+        }
+
+        int failedAttempts = user.getFailedPasswordResetOtpAttempts() != null ? user.getFailedPasswordResetOtpAttempts() : 0;
+        if (failedAttempts >= 5) {
+            user.setPasswordResetOtp(null);
+            user.setPasswordResetOtpExpiry(null);
+            user.setFailedPasswordResetOtpAttempts(0);
+            userRepository.save(user);
+            throw new RuntimeException("Mã OTP đã bị hủy do nhập sai quá 5 lần! Vui lòng bấm Quên mật khẩu để lấy mã mới.");
+        }
+
+        String inputOtp = request.getOtp() != null ? request.getOtp().trim() : "";
+        if (!passwordEncoder.matches(inputOtp, user.getPasswordResetOtp())) {
+            user.setFailedPasswordResetOtpAttempts(failedAttempts + 1);
+            userRepository.save(user);
+            int remaining = 5 - (failedAttempts + 1);
+            throw new RuntimeException("Mã OTP không chính xác! Bạn còn " + remaining + " lần thử.");
+        }
+
+        // Valid OTP -> Set new password
+        String newPass = request.getNewPassword() != null ? request.getNewPassword().trim() : "";
+        if (newPass.length() < 6) {
+            throw new RuntimeException("Mật khẩu mới phải có ít nhất 6 ký tự!");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPass));
+        user.setPasswordResetOtp(null);
+        user.setPasswordResetOtpExpiry(null);
+        user.setFailedPasswordResetOtpAttempts(0);
+        user.bumpTokenVersion();
+        userRepository.save(user);
+
+        String token = jwtProvider.generateToken(user);
+        return toAuthResponse(user, token);
     }
 
     @Transactional

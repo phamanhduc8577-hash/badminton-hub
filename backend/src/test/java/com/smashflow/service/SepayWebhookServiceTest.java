@@ -431,4 +431,96 @@ class SepayWebhookServiceTest {
             verify(telegramService).sendNotification(contains("Nhận tiền cọc ca đã hủy"));
         }
     }
+
+    @Nested
+    @DisplayName("3. Kiểm tra bảo mật chống IDOR khi đối soát thủ công (reconcileParticipantWithSepay)")
+    class ReconcileIdorSecurityTests {
+
+        @Test
+        @DisplayName("Chống IDOR: Người dùng A không được phép đối soát slot của người dùng B (403 Forbidden)")
+        void memberCannotReconcileOtherMemberParticipant() {
+            Long participantId = 101L;
+            User owner = User.builder().id(10L).fullName("Chủ Slot B").role(Role.MEMBER).build();
+            User attacker = User.builder().id(99L).fullName("Kẻ Tấn Công A").role(Role.MEMBER).build();
+
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .user(owner)
+                    .isGuest(false)
+                    .build();
+
+            when(participantRepository.findById(participantId)).thenReturn(Optional.of(participant));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> service.reconcileParticipantWithSepay(participantId, attacker));
+
+            assertEquals(403, ex.getStatusCode().value());
+            assertTrue(ex.getReason().contains("không có quyền"));
+        }
+
+        @Test
+        @DisplayName("Chống IDOR: Người dùng thường không được phép đối soát slot của Khách vãng lai (403 Forbidden)")
+        void memberCannotReconcileGuestParticipant() {
+            Long participantId = 102L;
+            User normalUser = User.builder().id(99L).fullName("Member Bình Thường").role(Role.MEMBER).build();
+
+            SessionParticipant guestParticipant = SessionParticipant.builder()
+                    .id(participantId)
+                    .user(null) // Khách không có User
+                    .isGuest(true)
+                    .guestName("Khách Vãng Lai")
+                    .build();
+
+            when(participantRepository.findById(participantId)).thenReturn(Optional.of(guestParticipant));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                    () -> service.reconcileParticipantWithSepay(participantId, normalUser));
+
+            assertEquals(403, ex.getStatusCode().value());
+            assertTrue(ex.getReason().contains("không có quyền"));
+        }
+
+        @Test
+        @DisplayName("Host có toàn quyền đối soát bất kỳ slot nào")
+        void hostCanReconcileAnyParticipant() {
+            Long participantId = 103L;
+            User host = User.builder().id(1L).fullName("Host CLB").role(Role.HOST).build();
+            User member = User.builder().id(10L).fullName("Thành Viên").role(Role.MEMBER).build();
+
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .user(member)
+                    .isGuest(false)
+                    .depositStatus(DepositStatus.PAID)
+                    .paymentStatus(PaymentStatus.PAID)
+                    .build();
+
+            when(participantRepository.findById(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookResponse res = service.reconcileParticipantWithSepay(participantId, host);
+            assertTrue(res.isSuccess());
+            assertTrue(res.getMessage().contains("đã hoàn tất"));
+        }
+
+        @Test
+        @DisplayName("Chính chủ slot được phép tự đối soát slot của mình")
+        void ownerCanReconcileOwnParticipant() {
+            Long participantId = 104L;
+            User owner = User.builder().id(7L).fullName("Chính Chủ").role(Role.MEMBER).build();
+
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .user(owner)
+                    .isGuest(false)
+                    .depositStatus(DepositStatus.PAID)
+                    .paymentStatus(PaymentStatus.PAID)
+                    .build();
+
+            when(participantRepository.findById(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookResponse res = service.reconcileParticipantWithSepay(participantId, owner);
+            assertTrue(res.isSuccess());
+            assertTrue(res.getMessage().contains("đã hoàn tất"));
+        }
+    }
 }

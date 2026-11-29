@@ -17,6 +17,10 @@ import {
   MapPin,
   Award,
   Calendar as CalendarIcon,
+  Sparkles,
+  Crown,
+  Flame,
+  Shield,
 } from 'lucide-react'
 
 /** Ngày 1 của tháng hiện tại theo giờ Việt Nam */
@@ -47,12 +51,15 @@ export const LoyaltyView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'REWARDS' | 'CALENDAR'>('REWARDS')
   const [currentDate, setCurrentDate] = useState(vnMonthStart)
 
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'READY' | 'CLAIMED' | 'LOCKED'>('ALL')
+
   // Trạng thái Popup nổ quà 3D
   const [unboxingMilestone, setUnboxingMilestone] = useState<{
     target: number
     gift: string
     desc: string
     type: string
+    tier?: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'LEGEND'
     isClaimed: boolean
   } | null>(null)
 
@@ -99,23 +106,59 @@ export const LoyaltyView: React.FC = () => {
 
   const attended = profile?.sessionsAttended ?? user?.sessionsAttended ?? 0
 
-  const milestones = [
-    { target: 5, gift: '1 Chai nước tăng lực Revive', desc: 'Bù khoáng & năng lượng tức thì sau set đấu kịch tính', type: 'REVIVE' },
-    { target: 10, gift: 'Voucher giảm 15% tiền slot', desc: 'Trừ trực tiếp vào hóa đơn ca đánh tiếp theo của CLB', type: 'DISCOUNT_15' },
-    { target: 20, gift: '1 Quấn cán vợt cao cấp', desc: 'Quấn cán vợt cầu lông êm ái, bám tay chống trơn trượt', type: 'GRIP_1' },
-    { target: 25, gift: '2 Quấn cán cao su', desc: 'Bộ 2 quấn cán cao su đàn hồi tốt, độ bám siêu dính', type: 'GRIP_2' },
-    { target: 30, gift: 'Voucher giảm 20% giá sân', desc: 'Ưu đãi trừ 20% chi phí vào ca đánh kế tiếp', type: 'DISCOUNT_20' },
-    { target: 35, gift: 'Voucher giảm 25% giá sân', desc: 'Ưu đãi trừ 25% chi phí cho tay vợt tích cực', type: 'DISCOUNT_25' },
-    { target: 40, gift: 'Voucher giảm 30% giá sân', desc: 'Mức trợ giá 30% cực sâu cho thành viên nòng cốt', type: 'DISCOUNT_30' },
-    { target: 45, gift: '2 Chai nước Revive ướp lạnh', desc: 'Combo 2 chai bù nước điện giải sảng khoái mát lạnh', type: 'REVIVE_2' },
-    { target: 50, gift: '3 Quấn cán cao su cao cấp', desc: 'Bộ 3 quấn cán cao su chuyên dụng thi đấu cầu lông', type: 'GRIP_3' },
-    { target: 55, gift: '3 Chai nước tăng lực Revive', desc: 'Combo 3 chai Revive tiếp sức thi đấu bùng nổ cùng đồng đội', type: 'REVIVE_3' },
-    { target: 60, gift: 'Voucher giảm 30% giá slot', desc: 'Trợ giá 30% slot vào sân cho hội viên kỳ cựu', type: 'DISCOUNT_30' },
-    { target: 65, gift: 'Voucher giảm 35% giá slot', desc: 'Mức trợ giá 35% tri ân sâu sắc thành viên gắn bó', type: 'DISCOUNT_35' },
-    { target: 70, gift: '3 Chai nước tăng lực Revive', desc: 'Bổ sung thể lực tối đa cho những trận cầu rực lửa', type: 'REVIVE_3' },
-    { target: 80, gift: 'Voucher giảm 38% giá slot', desc: 'Ưu đãi giảm 38% chi phí ca đánh tại CLB', type: 'DISCOUNT_38' },
-    { target: 90, gift: 'Voucher giảm 40% giá slot', desc: 'Trợ giá khủng 40% cho tay vợt tâm huyết của làng', type: 'DISCOUNT_40' },
-    { target: 100, gift: '1 Đôi vớ Yonex chính hãng', desc: 'Vớ thể thao Yonex dày dặn, thấm hút mồ hôi, êm chân chuẩn thi đấu', type: 'YONEX_SOCKS' },
+  const TIER_CONFIG = {
+    BRONZE: {
+      name: 'Khởi Đầu',
+      badge: 'bg-cyan-50 text-cyan-800 border-cyan-200/80',
+      dot: 'bg-cyan-500',
+    },
+    SILVER: {
+      name: 'Tinh Anh',
+      badge: 'bg-teal-50 text-teal-800 border-teal-200/80',
+      dot: 'bg-teal-500',
+    },
+    GOLD: {
+      name: 'Hoàng Kim',
+      badge: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      dot: 'bg-amber-500',
+    },
+    DIAMOND: {
+      name: 'Kim Cương',
+      badge: 'bg-indigo-50 text-indigo-800 border-indigo-200/80',
+      dot: 'bg-indigo-500',
+    },
+    LEGEND: {
+      name: 'Huyền Thoại',
+      badge: 'bg-rose-50 text-rose-800 border-rose-200/80',
+      dot: 'bg-rose-500',
+    },
+  } as const
+
+  const milestones: ReadonlyArray<{
+    target: number
+    gift: string
+    desc: string
+    type: string
+    tier: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'LEGEND'
+    tag: string
+    isGrand?: boolean
+  }> = [
+    { target: 5, gift: '1 Chai nước tăng lực Revive', desc: 'Bù khoáng & năng lượng tức thì sau set đấu kịch tính', type: 'REVIVE', tier: 'BRONZE', tag: '⚡ Bù khoáng' },
+    { target: 10, gift: 'Voucher giảm 15% tiền slot', desc: 'Trừ trực tiếp vào hóa đơn ca đánh tiếp theo của CLB', type: 'DISCOUNT_15', tier: 'BRONZE', tag: '🏷️ Ưu đãi' },
+    { target: 20, gift: '1 Quấn cán vợt cao cấp', desc: 'Quấn cán vợt cầu lông êm ái, bám tay chống trơn trượt', type: 'GRIP_1', tier: 'SILVER', tag: '🏸 Phụ kiện' },
+    { target: 25, gift: '2 Quấn cán cao su', desc: 'Bộ 2 quấn cán cao su đàn hồi tốt, độ bám siêu dính', type: 'GRIP_2', tier: 'SILVER', tag: '🏸 Phụ kiện' },
+    { target: 30, gift: 'Voucher giảm 20% giá sân', desc: 'Ưu đãi trừ 20% chi phí vào ca đánh kế tiếp', type: 'DISCOUNT_20', tier: 'SILVER', tag: '🏷️ Trợ giá 20%' },
+    { target: 35, gift: 'Voucher giảm 25% giá sân', desc: 'Ưu đãi trừ 25% chi phí cho tay vợt tích cực', type: 'DISCOUNT_25', tier: 'GOLD', tag: '🏷️ Trợ giá 25%' },
+    { target: 40, gift: 'Voucher giảm 30% giá sân', desc: 'Mức trợ giá 30% cực sâu cho thành viên nòng cốt', type: 'DISCOUNT_30', tier: 'GOLD', tag: '🏷️ Trợ giá 30%' },
+    { target: 45, gift: '2 Chai nước Revive ướp lạnh', desc: 'Combo 2 chai bù nước điện giải sảng khoái mát lạnh', type: 'REVIVE_2', tier: 'GOLD', tag: '⚡ Combo 2 chai' },
+    { target: 50, gift: '3 Quấn cán cao su cao cấp', desc: 'Bộ 3 quấn cán cao su chuyên dụng thi đấu cầu lông', type: 'GRIP_3', tier: 'GOLD', tag: '🏸 Set 3 quấn' },
+    { target: 55, gift: '3 Chai nước tăng lực Revive', desc: 'Combo 3 chai Revive tiếp sức thi đấu bùng nổ cùng đồng đội', type: 'REVIVE_3', tier: 'DIAMOND', tag: '⚡ Combo 3 chai' },
+    { target: 60, gift: 'Voucher giảm 30% giá slot', desc: 'Trợ giá 30% slot vào sân cho hội viên kỳ cựu', type: 'DISCOUNT_30', tier: 'DIAMOND', tag: '🏷️ Trợ giá 30%' },
+    { target: 65, gift: 'Voucher giảm 35% giá slot', desc: 'Mức trợ giá 35% tri ân sâu sắc thành viên gắn bó', type: 'DISCOUNT_35', tier: 'DIAMOND', tag: '🏷️ Trợ giá 35%' },
+    { target: 70, gift: '3 Chai nước tăng lực Revive', desc: 'Bổ sung thể lực tối đa cho những trận cầu rực lửa', type: 'REVIVE_3', tier: 'DIAMOND', tag: '⚡ Tiếp sức' },
+    { target: 80, gift: 'Voucher giảm 38% giá slot', desc: 'Ưu đãi giảm 38% chi phí ca đánh tại CLB', type: 'DISCOUNT_38', tier: 'DIAMOND', tag: '🏷️ Siêu giảm 38%' },
+    { target: 90, gift: 'Voucher giảm 40% giá slot', desc: 'Trợ giá khủng 40% cho tay vợt tâm huyết của làng', type: 'DISCOUNT_40', tier: 'LEGEND', tag: '🏷️ Đỉnh nóc 40%' },
+    { target: 100, gift: '1 Đôi vớ Yonex chính hãng', desc: 'Vớ thể thao Yonex dày dặn, thấm hút mồ hôi, êm chân chuẩn thi đấu', type: 'YONEX_SOCKS', tier: 'LEGEND', tag: '👑 Đại thần làng', isGrand: true },
   ]
 
   const isVoucherType = (type: string) => type.startsWith('DISCOUNT')
@@ -124,12 +167,37 @@ export const LoyaltyView: React.FC = () => {
   const unclaimedRewards = (rewards || []).filter((r) => !r.isClaimed)
   const unclaimedCount = unclaimedRewards.length
 
-  const handleOpenUnboxing = (m: (typeof milestones)[0], isClaimed: boolean) => {
+  const readyCount = milestones.filter((m) => {
+    const isReached = !!user && attended >= m.target
+    const isClaimed = !!rewards?.find((r) => r.milestoneSessions === m.target)?.isClaimed
+    return isReached && !isClaimed
+  }).length
+
+  const claimedCount = milestones.filter((m) => {
+    return !!rewards?.find((r) => r.milestoneSessions === m.target)?.isClaimed
+  }).length
+
+  const lockedCount = milestones.filter((m) => {
+    return !user || attended < m.target
+  }).length
+
+  const filteredMilestones = milestones.filter((m) => {
+    const isReached = !!user && attended >= m.target
+    const isClaimed = !!rewards?.find((r) => r.milestoneSessions === m.target)?.isClaimed
+
+    if (filterStatus === 'READY') return isReached && !isClaimed
+    if (filterStatus === 'CLAIMED') return isClaimed
+    if (filterStatus === 'LOCKED') return !isReached
+    return true
+  })
+
+  const handleOpenUnboxing = (m: (typeof milestones)[number], isClaimed: boolean) => {
     setUnboxingMilestone({
       target: m.target,
       gift: m.gift,
       desc: m.desc,
       type: m.type,
+      tier: m.tier,
       isClaimed,
     })
     setIsRevealed(isClaimed)
@@ -281,19 +349,114 @@ export const LoyaltyView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 1: BỘ SƯU TẬP HỘP QUÀ TRỰC QUAN */}
+      {/* TAB 1: BỘ SƯU TẬP HỘP QUÀ TRỰC QUAN (21st.dev Bento Grid) */}
       {activeTab === 'REWARDS' && (
         <div className="space-y-4 pt-1">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 text-xs">
-            <span className="font-bold text-slate-900">Bộ sưu tập hộp quà</span>
-            <span className="text-slate-500 font-medium">{milestones.length} mốc</span>
+          {/* Header & Quick Bento Stats */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200/80">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm sm:text-base text-slate-950 flex items-center gap-1.5">
+                  <Sparkles size={16} className="text-amber-500" />
+                  <span>Bộ sưu tập đổi thưởng</span>
+                </span>
+                <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200/80">
+                  {milestones.length} mốc
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                Tham gia các ca đánh để tích lũy buổi và mở khóa rương phần thưởng độc quyền
+              </p>
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none text-xs">
+              <button
+                type="button"
+                onClick={() => setFilterStatus('ALL')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  filterStatus === 'ALL'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <span>Tất cả</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    filterStatus === 'ALL' ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {milestones.length}
+                </span>
+              </button>
+
+              {readyCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('READY')}
+                  className={`px-3 py-1.5 rounded-xl font-black transition flex items-center gap-1.5 shrink-0 cursor-pointer animate-pulse ${
+                    filterStatus === 'READY'
+                      ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30 ring-2 ring-rose-400'
+                      : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                  }`}
+                >
+                  <Sparkles size={12} />
+                  <span>Sẵn sàng</span>
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-extrabold">
+                    {readyCount}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFilterStatus('CLAIMED')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  filterStatus === 'CLAIMED'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Check size={12} strokeWidth={2.5} />
+                <span>Đã nhận</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    filterStatus === 'CLAIMED' ? 'bg-emerald-800 text-emerald-200' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {claimedCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFilterStatus('LOCKED')}
+                className={`px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  filterStatus === 'LOCKED'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Lock size={11} />
+                <span>Chưa mở</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    filterStatus === 'LOCKED' ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {lockedCount}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {milestones.map((m) => {
+          {/* Bento Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-4.5">
+            {filteredMilestones.map((m) => {
               const isReached = !!user && attended >= m.target
               const rewardRecord = rewards?.find((r) => r.milestoneSessions === m.target)
               const isClaimed = !!rewardRecord?.isClaimed
+              const tierConfig = TIER_CONFIG[m.tier]
 
               return (
                 <div
@@ -303,73 +466,138 @@ export const LoyaltyView: React.FC = () => {
                       handleOpenUnboxing(m, isClaimed)
                     }
                   }}
-                  className={`p-3.5 sm:p-4 rounded-3xl border transition duration-200 flex flex-col items-center justify-between text-center relative group ${
-                    isReached && !isClaimed
-                      ? 'bg-amber-50/40 border-amber-300 ring-2 ring-amber-300/60 hover:shadow-xl hover:scale-[1.02] cursor-pointer shadow-md'
+                  className={`p-4 rounded-3xl border transition-all duration-300 flex flex-col justify-between text-left relative group overflow-hidden ${
+                    m.isGrand
+                      ? isReached && !isClaimed
+                        ? 'bg-gradient-to-b from-amber-100/80 via-white to-rose-50/60 border-2 border-amber-400 ring-4 ring-amber-300/40 shadow-xl shadow-amber-500/20 hover:scale-[1.02] cursor-pointer'
+                        : 'bg-gradient-to-b from-amber-50/50 via-white to-slate-50/60 border border-amber-300/90 shadow-sm hover:shadow-lg hover:border-amber-400'
+                      : isReached && !isClaimed
+                      ? 'bg-gradient-to-b from-amber-50/60 via-white to-rose-50/30 border-2 border-amber-400 ring-4 ring-amber-300/30 shadow-lg shadow-amber-500/15 hover:scale-[1.02] cursor-pointer'
                       : isReached && isClaimed
-                      ? 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-md cursor-pointer'
-                      : 'bg-slate-50/80 border-slate-200/90 cursor-default opacity-90'
+                      ? 'bg-white border-slate-200/90 hover:border-slate-300 hover:shadow-md cursor-pointer'
+                      : 'bg-white/80 border-slate-200/80 hover:border-slate-300 hover:shadow-sm'
                   }`}
                 >
-                  {/* Top Bar: Mốc & Trạng thái */}
-                  <div className="w-full flex items-center justify-between gap-1 mb-1.5">
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-800">
-                      Mốc {m.target}
-                    </span>
+                  {/* Ambient spotlight for Bento Card */}
+                  <div className="absolute -top-12 -right-12 w-28 h-28 bg-gradient-to-br from-amber-400/10 via-rose-500/5 to-transparent rounded-full blur-xl pointer-events-none group-hover:scale-150 transition-all duration-500" />
+
+                  {/* Grand Trophy Ribbon for Mốc 100 */}
+                  {m.isGrand && (
+                    <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-rose-500 text-white font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-bl-xl shadow-xs flex items-center gap-1">
+                      <Crown size={10} />
+                      <span>Bảo vật làng</span>
+                    </div>
+                  )}
+
+                  {/* Card Top: Tier Tag + Status Badge */}
+                  <div className="w-full flex items-center justify-between gap-1.5 mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-lg border ${tierConfig.badge}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${tierConfig.dot}`} />
+                        <span>Mốc {m.target}</span>
+                        <span className="opacity-60">• {tierConfig.name}</span>
+                      </span>
+                    </div>
+
                     {isClaimed ? (
-                      <span className="text-[10px] font-bold text-emerald-700 flex items-center gap-0.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80 shrink-0">
                         <Check size={11} strokeWidth={3} /> Đã nhận
                       </span>
                     ) : isReached ? (
-                      <span className="text-[10px] font-black text-rose-600 animate-pulse">
-                        Mở ngay!
+                      <span className="inline-flex items-center gap-1 text-[11px] font-black text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 animate-pulse shrink-0">
+                        <Sparkles size={11} /> Mở ngay
                       </span>
                     ) : (
-                      <span className="text-[10px] font-semibold text-slate-400 flex items-center gap-0.5">
-                        <Lock size={10} /> Còn {m.target - attended} ca
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 shrink-0">
+                        <Lock size={9} /> Còn {m.target - attended} ca
                       </span>
                     )}
                   </div>
 
-                  {/* Đồ họa hộp quà: Có bao bọc/che lại trực quan, không để trống */}
-                  <div className="my-2 flex items-center justify-center">
+                  {/* Centerpiece Loot Box Pedestal */}
+                  <div className="my-2.5 py-3 w-full flex items-center justify-center relative rounded-2xl bg-gradient-to-b from-slate-100/80 via-slate-50/40 to-slate-100/60 border border-slate-100 group-hover:border-slate-200 transition-all overflow-hidden">
                     <GiftGraphic
                       type={m.type}
+                      target={m.target}
+                      tier={m.tier}
                       isReached={isReached}
                       isClaimed={isClaimed}
                       size="md"
                     />
                   </div>
 
-                  {/* Tên quà: Đạt mốc hé lộ, chưa đạt giữ bí mật */}
-                  <div className="w-full mt-1">
-                    <h3 className="font-black text-xs sm:text-sm text-slate-950 truncate">
-                      {isClaimed ? m.gift : isReached ? `Hộp quà mốc ${m.target}` : 'Quà bí mật'}
-                    </h3>
-                    <span className="text-[11px] text-slate-500 font-medium block truncate mt-0.5">
-                      {isClaimed ? m.desc : isReached ? 'Chạm để mở nổ quà!' : `Đủ ${m.target} ca để mở`}
-                    </span>
-                  </div>
+                  {/* Detail Info */}
+                  <div className="w-full flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                        {m.tag}
+                      </div>
+                      <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-1 group-hover:text-amber-950 transition">
+                        {isClaimed ? m.gift : isReached ? `Hộp quà mốc ${m.target}` : 'Rương báu bí mật'}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 font-medium line-clamp-2 mt-1 leading-relaxed min-h-[32px]">
+                        {isClaimed
+                          ? m.desc
+                          : isReached
+                          ? 'Chạm để nổ quà & giải phóng phần thưởng 3D!'
+                          : `Tích lũy đủ ${m.target} ca để mở khóa phần quà này`}
+                      </p>
+                    </div>
 
-                  {/* Action CTA */}
-                  <div className="w-full mt-3 pt-2 border-t border-slate-100">
-                    {isClaimed ? (
-                      <span className="text-[11px] font-bold text-slate-400">Đã nhận</span>
-                    ) : isReached ? (
-                      <button
-                        type="button"
-                        className="w-full py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-white font-black text-[11px] shadow-xs hover:brightness-105 transition active:scale-95 cursor-pointer"
-                      >
-                        Mở quà ✨
-                      </button>
-                    ) : (
-                      <span className="text-[11px] font-bold text-slate-400">Chưa mở khóa</span>
-                    )}
+                    {/* Footer CTA / Micro Progress */}
+                    <div className="w-full mt-3 pt-2.5 border-t border-slate-100">
+                      {isClaimed ? (
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                          <span>Trạng thái</span>
+                          <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                            Đã hoàn thành
+                          </span>
+                        </div>
+                      ) : isReached ? (
+                        <button
+                          type="button"
+                          className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 via-rose-600 to-amber-500 hover:brightness-110 active:scale-95 text-white font-black text-xs shadow-md shadow-rose-600/20 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        >
+                          <Sparkles size={13} />
+                          <span>Mở rương quà</span>
+                        </button>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                            <span>Tiến độ: {attended}/{m.target} ca</span>
+                            <span className="font-bold text-slate-700">
+                              {Math.round(Math.min(100, (attended / m.target) * 100))}%
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                            <div
+                              className="h-full rounded-full bg-slate-800 transition-all duration-500"
+                              style={{ width: `${Math.min(100, (attended / m.target) * 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )
             })}
           </div>
+
+          {/* Empty Filter State */}
+          {filteredMilestones.length === 0 && (
+            <div className="py-12 px-4 rounded-3xl bg-slate-50 border border-dashed border-slate-200 text-center">
+              <Gift size={28} className="mx-auto text-slate-300 mb-2" />
+              <p className="text-xs font-semibold text-slate-600">Không có mốc đổi thưởng nào trong mục này</p>
+              <button
+                type="button"
+                onClick={() => setFilterStatus('ALL')}
+                className="mt-3 text-xs font-bold text-amber-600 hover:text-amber-700 underline cursor-pointer"
+              >
+                Xem tất cả 16 mốc
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -529,15 +757,21 @@ export const LoyaltyView: React.FC = () => {
                   className="group cursor-pointer flex flex-col items-center justify-center select-none"
                 >
                   <div className="relative transition-all duration-300 transform group-hover:scale-110 group-active:scale-95 animate-bounce">
-                    <div className="w-36 h-36 rounded-3xl bg-gradient-to-tr from-amber-500 via-rose-500 to-amber-400 p-1.5 shadow-2xl shadow-amber-500/40">
-                      <div className="w-full h-full rounded-[20px] bg-slate-950 flex flex-col items-center justify-center relative overflow-hidden border border-amber-300/40">
-                        <div className="text-6xl filter drop-shadow-lg">🎁</div>
-                        <span className="text-[10px] font-black uppercase text-amber-300 mt-1.5 tracking-wider">
-                          Chạm để mở
-                        </span>
-                      </div>
-                    </div>
+                    <GiftGraphic
+                      type={unboxingMilestone.type}
+                      target={unboxingMilestone.target}
+                      tier={unboxingMilestone.tier}
+                      isReached={true}
+                      isClaimed={false}
+                      forceReveal={false}
+                      size="xl"
+                      className="shadow-2xl shadow-amber-500/30 ring-4 ring-amber-400/40"
+                    />
                   </div>
+                  <span className="text-[11px] font-black uppercase text-amber-600 mt-3 tracking-wider flex items-center gap-1.5">
+                    <Sparkles size={13} />
+                    <span>Chạm để nổ rương báu 3D</span>
+                  </span>
                 </div>
 
                 <button
@@ -545,8 +779,8 @@ export const LoyaltyView: React.FC = () => {
                   onClick={() => setIsRevealed(true)}
                   className="w-full py-3.5 bg-gradient-to-r from-amber-500 via-rose-600 to-amber-500 hover:brightness-110 text-white font-black text-sm rounded-2xl shadow-lg shadow-rose-600/30 transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <Gift size={16} />
-                  <span>Mở hộp quà ngay</span>
+                  <Sparkles size={16} />
+                  <span>Mở rương báu ngay</span>
                 </button>
               </div>
             ) : (
@@ -561,6 +795,8 @@ export const LoyaltyView: React.FC = () => {
                 <div className="relative py-2">
                   <GiftGraphic
                     type={unboxingMilestone.type}
+                    target={unboxingMilestone.target}
+                    tier={unboxingMilestone.tier}
                     isReached={true}
                     isClaimed={true}
                     forceReveal={true}

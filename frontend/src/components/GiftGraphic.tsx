@@ -6,6 +6,8 @@ interface GiftGraphicProps {
   isClaimed?: boolean
   forceReveal?: boolean
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  target?: number
+  tier?: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'LEGEND'
   className?: string
 }
 
@@ -15,6 +17,8 @@ export const GiftGraphic: React.FC<GiftGraphicProps> = ({
   isClaimed = false,
   forceReveal = false,
   size = 'md',
+  target,
+  tier = 'BRONZE',
   className = '',
 }) => {
   const sizeClasses = {
@@ -24,34 +28,106 @@ export const GiftGraphic: React.FC<GiftGraphicProps> = ({
     xl: 'w-36 h-36',
   }
 
-  // 1. If not reached yet -> Locked Grey Mystery Box
+  // 1. If not reached yet -> Premium 3D Obsidian & Metallic Loot Box
   if (!isReached) {
+    const isTopTier = tier === 'LEGEND' || (target && target >= 90)
+    const isHighTier = tier === 'DIAMOND' || (target && target >= 55)
+
     return (
       <div
-        className={`relative ${sizeClasses[size]} rounded-2xl bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300 flex items-center justify-center border border-slate-300 shadow-inner group-hover:scale-105 transition duration-300 ${className}`}
+        className={`relative ${sizeClasses[size]} rounded-2xl bg-gradient-to-b from-slate-900 via-slate-950 to-black flex items-center justify-center border border-slate-700/80 shadow-md group-hover:scale-105 group-hover:border-slate-500 transition-all duration-300 p-2 overflow-hidden ${className}`}
       >
-        <svg viewBox="0 0 100 100" className="w-4/5 h-4/5 drop-shadow-sm opacity-60">
-          <rect x="20" y="38" width="60" height="48" rx="6" fill="#94A3B8" />
-          <rect x="16" y="28" width="68" height="14" rx="4" fill="#64748B" />
-          <rect x="44" y="28" width="12" height="58" fill="#F43F5E" opacity="0.7" />
+        {/* Subtle Ambient Backlight Glow */}
+        <div
+          className={`absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] ${
+            isTopTier
+              ? 'from-amber-500/25 via-rose-500/10 to-transparent'
+              : isHighTier
+              ? 'from-indigo-500/25 via-cyan-500/10 to-transparent'
+              : 'from-cyan-500/15 via-slate-500/10 to-transparent'
+          } pointer-events-none`}
+        />
+
+        <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md">
+          <defs>
+            <linearGradient id="chestBody" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#1E293B" />
+              <stop offset="50%" stopColor="#0F172A" />
+              <stop offset="100%" stopColor="#020617" />
+            </linearGradient>
+            <linearGradient id="chestLid" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#334155" />
+              <stop offset="50%" stopColor="#1E293B" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+            <linearGradient id="metalTrim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#94A3B8" />
+              <stop offset="50%" stopColor="#64748B" />
+              <stop offset="100%" stopColor="#475569" />
+            </linearGradient>
+            <linearGradient id="goldPadlock" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FDE047" />
+              <stop offset="40%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#D97706" />
+            </linearGradient>
+            <linearGradient id="lockShackle" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#E2E8F0" />
+              <stop offset="50%" stopColor="#94A3B8" />
+              <stop offset="100%" stopColor="#64748B" />
+            </linearGradient>
+          </defs>
+
+          {/* Ambient Ground Shadow */}
+          <ellipse cx="50" cy="91" rx="32" ry="4.5" fill="#020617" opacity="0.6" />
+
+          {/* Chest Body (3D Rounded Box) */}
+          <rect x="18" y="38" width="64" height="48" rx="8" fill="url(#chestBody)" stroke="#334155" strokeWidth="1.2" />
+
+          {/* Metallic Corner Braces */}
+          <rect x="18" y="38" width="8" height="48" rx="4" fill="url(#metalTrim)" opacity="0.75" />
+          <rect x="74" y="38" width="8" height="48" rx="4" fill="url(#metalTrim)" opacity="0.75" />
+          <rect x="18" y="76" width="64" height="10" rx="4" fill="url(#metalTrim)" opacity="0.45" />
+
+          {/* Center Vertical Strap */}
+          <rect x="45" y="38" width="10" height="48" fill="url(#metalTrim)" opacity="0.8" />
+
+          {/* Chest Lid Overhang */}
+          <rect x="14" y="27" width="72" height="14" rx="5" fill="url(#chestLid)" stroke="#475569" strokeWidth="1" />
+          <rect x="14" y="37" width="72" height="4" fill="#020617" opacity="0.6" />
+
+          {/* Center Latch */}
+          <rect x="42" y="33" width="16" height="23" rx="3" fill="#1E293B" stroke="#64748B" strokeWidth="1" />
+
+          {/* Padlock Shackle */}
           <path
-            d="M 50 28 C 42 16 32 18 36 26 C 40 32 50 28 50 28 Z"
-            fill="#F43F5E"
-            opacity="0.8"
-          />
-          <path
-            d="M 50 28 C 58 16 68 18 64 26 C 60 32 50 28 50 28 Z"
-            fill="#F43F5E"
-            opacity="0.8"
-          />
-          <circle cx="50" cy="62" r="10" fill="#1E293B" />
-          <rect x="47" y="59" width="6" height="7" fill="#F8FAFC" rx="1" />
-          <path
-            d="M 46 59 A 4 4 0 0 1 54 59"
-            stroke="#F8FAFC"
-            strokeWidth="2"
+            d="M 44 48 C 44 38, 56 38, 56 48 L 56 53 L 44 53 Z"
             fill="none"
+            stroke="url(#lockShackle)"
+            strokeWidth="3.2"
+            strokeLinecap="round"
           />
+
+          {/* Padlock Body */}
+          <rect
+            x="39.5"
+            y="52"
+            width="21"
+            height="17"
+            rx="4"
+            fill={isTopTier ? 'url(#goldPadlock)' : '#334155'}
+            stroke={isTopTier ? '#B45309' : '#64748B'}
+            strokeWidth="1"
+          />
+
+          {/* Keyhole */}
+          <circle cx="50" cy="58.5" r="2.2" fill="#0F172A" />
+          <polygon points="48.8,58.5 51.2,58.5 52,64.5 48,64.5" fill="#0F172A" />
+
+          {/* Metallic Rivets */}
+          <circle cx="22" cy="42" r="1.5" fill="#CBD5E1" opacity="0.8" />
+          <circle cx="78" cy="42" r="1.5" fill="#CBD5E1" opacity="0.8" />
+          <circle cx="22" cy="80" r="1.5" fill="#CBD5E1" opacity="0.8" />
+          <circle cx="78" cy="80" r="1.5" fill="#CBD5E1" opacity="0.8" />
         </svg>
       </div>
     )

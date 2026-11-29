@@ -1,8 +1,12 @@
 package com.smashflow.service;
 
 import com.smashflow.dto.AuthResponse;
+import com.smashflow.dto.ForgotPasswordRequest;
 import com.smashflow.dto.LoginRequest;
+import com.smashflow.dto.ResetPasswordRequest;
 import com.smashflow.dto.UpdateProfileRequest;
+import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
 import com.smashflow.model.Role;
 import com.smashflow.model.User;
 import com.smashflow.repository.SessionParticipantRepository;
@@ -195,5 +199,109 @@ class AuthSecurityTest {
         }
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(r));
         assertEquals(AuthService.LOGIN_LOCKED_MESSAGE, ex.getMessage());
+    }
+
+    // ---------- OTP Password Reset Security ----------
+
+    @Test
+    @DisplayName("Quên mật khẩu: KHÔNG đổi mật khẩu cũ, sinh mã OTP 6 số ngẫu nhiên băm BCrypt và gửi qua Telegram")
+    void requestForgotPasswordKeepsOldPasswordAndSetsHashedOtp() {
+        ForgotPasswordRequest req = new ForgotPasswordRequest("0900000009");
+        String message = authService.requestForgotPassword(req);
+
+        assertTrue(message.contains("mã xác thực OTP"));
+        assertEquals("HASH_OLD", user.getPassword(), "Mật khẩu cũ của nạn nhân PHẢI được giữ nguyên 100%");
+        assertNotNull(user.getPasswordResetOtp(), "Mã OTP phải được lưu dưới dạng băm");
+        assertTrue(user.getPasswordResetOtp().startsWith("HASH_"));
+        assertNotNull(user.getPasswordResetOtpExpiry(), "Phải có thời hạn OTP");
+        assertTrue(user.getPasswordResetOtpExpiry().isAfter(LocalDateTime.now().plusMinutes(14)));
+        assertEquals(0, user.getFailedPasswordResetOtpAttempts());
+        verify(telegramNotificationService).notifyForgotPasswordRequest(eq(user.getFullName()), eq(user.getPhone()), anyString(), anyInt(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Đặt lại mật khẩu với OTP hợp lệ: cập nhật mật khẩu mới, tăng token_version và xóa OTP")
+    void resetPasswordWithValidOtpSuccess() {
+        user.setPasswordResetOtp("HASH_123456");
+        user.setPasswordResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
+        user.setFailedPasswordResetOtpAttempts(0);
+        user.setTokenVersion(1);
+
+        when(passwordEncoder.matches("123456", "HASH_123456")).thenReturn(true);
+
+        ResetPasswordRequest req = ResetPasswordRequest.builder()
+                .phone("0900000009")
+                .otp("123456")
+                .newPassword("mat-khau-moi-an-toan")
+                .build();
+
+        AuthResponse res = authService.resetPassword(req);
+
+        assertNotNull(res.getToken());
+        assertEquals(2, user.getTokenVersion(), "Token version phải tăng để thu hồi mọi phiên cũ");
+        assertEquals("HASH_mat-khau-moi-an-toan", user.getPassword());
+        assertNull(user.getPasswordResetOtp(), "OTP phải được dọn dẹp sau khi dùng");
+        assertNull(user.getPasswordResetOtpExpiry());
+        assertEquals(0, user.getFailedPasswordResetOtpAttempts());
+    }
+
+    @Test
+    @DisplayName("Đặt lại mật khẩu với OTP sai: tăng bộ đếm số lần sai và từ chối")
+    void resetPasswordWithInvalidOtpIncrementsAttempts() {
+        user.setPasswordResetOtp("HASH_123456");
+        user.setPasswordResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
+        user.setFailedPasswordResetOtpAttempts(0);
+
+        when(passwordEncoder.matches("999999", "HASH_123456")).thenReturn(false);
+
+        ResetPasswordRequest req = ResetPasswordRequest.builder()
+                .phone("0900000009")
+                .otp("999999")
+                .newPassword("mat-khau-moi")
+                .build();
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getReason().contains("Mã xác thực OTP không chính xác"));
+        assertEquals(1, user.getFailedPasswordResetOtpAttempts());
+        assertEquals("HASH_OLD", user.getPassword(), "Mật khẩu không được đổi khi nhập sai OTP");
+    }
+
+    @Test
+    @DisplayName("Đặt lại mật khẩu: Sai OTP quá 5 lần -> tự động hủy mã OTP và khóa tiến trình")
+    void resetPasswordWithFiveFailedAttemptsCancelsOtp() {
+        user.setPasswordResetOtp("HASH_123456");
+        user.setPasswordResetOtpExpiry(LocalDateTime.now().plusMinutes(10));
+        user.setFailedPasswordResetOtpAttempts(4);
+
+        when(passwordEncoder.matches("999999", "HASH_123456")).thenReturn(false);
+
+        ResetPasswordRequest req = ResetPasswordRequest.builder()
+                .phone("0900000009")
+                .otp("999999")
+                .newPassword("mat-khau-moi")
+                .build();
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getReason().contains("đã bị hủy do nhập sai quá 5 lần"));
+        assertNull(user.getPasswordResetOtp(), "Mã OTP phải bị xóa ngay khi vượt quá 5 lần sai");
+        assertNull(user.getPasswordResetOtpExpiry());
+    }
+
+    @Test
+    @DisplayName("Đặt lại mật khẩu với OTP đã hết hạn (> 15 phút): từ chối và xóa OTP")
+    void resetPasswordWithExpiredOtpRejects() {
+        user.setPasswordResetOtp("HASH_123456");
+        user.setPasswordResetOtpExpiry(LocalDateTime.now().minusMinutes(1)); // Đã hết hạn
+        user.setFailedPasswordResetOtpAttempts(0);
+
+        ResetPasswordRequest req = ResetPasswordRequest.builder()
+                .phone("0900000009")
+                .otp("123456")
+                .newPassword("mat-khau-moi")
+                .build();
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getReason().contains("hết hạn"));
+        assertNull(user.getPasswordResetOtp());
     }
 }

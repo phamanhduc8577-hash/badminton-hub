@@ -402,9 +402,10 @@ public class SepayWebhookService {
     /**
      * Đối soát thủ công qua SePay API: quét danh sách giao dịch từ SePay (GET /userapi/transactions/list)
      * để tự động duyệt nếu webhook bị trễ / rớt mạng.
+     * Bảo vệ an ninh IDOR: Chỉ Host hoặc chính chủ lượt tham gia mới được thực hiện đối soát.
      */
     @Transactional
-    public SepayWebhookResponse reconcileParticipantWithSepay(Long participantId) {
+    public SepayWebhookResponse reconcileParticipantWithSepay(Long participantId, com.smashflow.model.User currentUser) {
         if (apiKey == null || apiKey.isBlank() || apiKey.equals("your_sepay_api_key")) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình SEPAY_API_KEY để gọi API đối soát SePay");
         }
@@ -412,6 +413,18 @@ public class SepayWebhookService {
         var optParticipant = participantRepository.findById(participantId);
         if (optParticipant.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy người tham gia ID " + participantId);
+        }
+
+        SessionParticipant participant = optParticipant.get();
+        if (currentUser != null) {
+            boolean isHost = currentUser.getRole() == com.smashflow.model.Role.HOST;
+            boolean isOwner = participant.getUser() != null
+                    && participant.getUser().getId() != null
+                    && participant.getUser().getId().equals(currentUser.getId());
+
+            if (!isHost && !isOwner) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền đối soát lượt thanh toán của người khác!");
+            }
         }
 
         try {
@@ -485,6 +498,11 @@ public class SepayWebhookService {
                     .message("Lỗi kết nối đối soát SePay: " + e.getMessage())
                     .build();
         }
+    }
+
+    @Transactional
+    public SepayWebhookResponse reconcileParticipantWithSepay(Long participantId) {
+        return reconcileParticipantWithSepay(participantId, null);
     }
 
     /**

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -57,5 +57,31 @@ describe('LoginView - Auth & Redirect Flow', () => {
     render(<LoginView />, { wrapper: Wrapper })
 
     expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+  })
+
+  it('navigates to forgot password and allows entering OTP to reset password', () => {
+    const Wrapper = createWrapper()
+    render(<LoginView />, { wrapper: Wrapper })
+
+    // Click "Quên mật khẩu?"
+    const forgotBtn = screen.getByText(/Quên mật khẩu\?/i)
+    fireEvent.click(forgotBtn)
+
+    expect(screen.getByText(/Khôi phục mật khẩu/i)).toBeInTheDocument()
+    expect(screen.getByText(/Đã có mã OTP từ Host\? Nhập mã ngay/i)).toBeInTheDocument()
+
+    // Click "Đã có mã OTP từ Host? Nhập mã ngay"
+    const enterOtpBtn = screen.getByText(/Đã có mã OTP từ Host\? Nhập mã ngay/i)
+    fireEvent.click(enterOtpBtn)
+
+    expect(screen.getByText(/Đặt lại mật khẩu/i)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('123456')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(/Tối thiểu 6 ký tự/i)).toBeInTheDocument()
+    expect(screen.getByText(/Xác nhận đặt lại mật khẩu/i)).toBeInTheDocument()
+
+    // Click "Quay lại" returns to login
+    const backBtn = screen.getByText(/Quay lại/i)
+    fireEvent.click(backBtn)
+    expect(screen.getByText(/Đăng nhập hệ thống/i)).toBeInTheDocument()
   })
 })

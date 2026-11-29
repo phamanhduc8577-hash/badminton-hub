@@ -41,7 +41,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         // Rate limit critical authentication & public booking endpoints
-        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register") || path.startsWith("/api/auth/forgot-password") || path.contains("/book")) {
+        if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register")
+                || path.startsWith("/api/auth/forgot-password") || path.startsWith("/api/auth/reset-password")
+                || path.startsWith("/api/sepay/reconcile") || path.contains("/book")) {
             String clientIp = getClientIp(request);
             String key = clientIp + ":" + path;
             long now = System.currentTimeMillis();
@@ -79,7 +81,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
      *  2. Phần tử CUỐI của X-Forwarded-For (do proxy gần nhất thêm vào); các phần tử phía trước client tự gửi được.
      *  3. Địa chỉ kết nối trực tiếp.
      */
-    static String getClientIp(HttpServletRequest request) {
+    public static String getClientIp(HttpServletRequest request) {
         String cfIp = request.getHeader("CF-Connecting-IP");
         if (cfIp != null && !cfIp.isBlank()) {
             return cfIp.trim();

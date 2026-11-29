@@ -37,6 +37,9 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
     private String allowedOrigins;
 
+    @Value("${cors.allow-vercel-wildcard:false}")
+    private boolean allowVercelWildcard;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -52,7 +55,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
-                        .requestMatchers("/api/webhooks/**", "/api/webhook/**", "/api/sepay/**", "/webhook/**").permitAll()
+                        .requestMatchers(
+                                "/api/sepay/webhook",
+                                "/api/webhook/**",
+                                "/api/webhooks/**",
+                                "/api/sepay",
+                                "/webhook/**",
+                                "/api/sepay/config"
+                        ).permitAll()
                         // Mã QR chuyển khoản: bắt buộc đăng nhập (chủ lượt đăng ký hoặc Host, kiểm tra trong service).
                         // Phải đặt TRƯỚC permitAll GET /api/sessions/**
                         .requestMatchers(HttpMethod.GET,
@@ -95,7 +105,9 @@ public class SecurityConfig {
             configuration.addAllowedOriginPattern("*");
         } else {
             configuration.setAllowedOrigins(origins);
-            configuration.addAllowedOriginPattern("https://*.vercel.app");
+            if (allowVercelWildcard) {
+                configuration.addAllowedOriginPattern("https://*.vercel.app");
+            }
         }
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin"));

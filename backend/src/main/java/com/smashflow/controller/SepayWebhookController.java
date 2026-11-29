@@ -96,7 +96,7 @@ public class SepayWebhookController {
         if (currentUser == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập để thực hiện thao tác này");
         }
-        return ResponseEntity.ok(sepayWebhookService.reconcileParticipantWithSepay(participantId));
+        return ResponseEntity.ok(sepayWebhookService.reconcileParticipantWithSepay(participantId, currentUser));
     }
 
     /**
@@ -127,14 +127,6 @@ public class SepayWebhookController {
     }
 
     private String extractClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
-        String xRealIp = request.getHeader("X-Real-IP");
-        if (xRealIp != null && !xRealIp.isBlank()) {
-            return xRealIp.trim();
-        }
-        return request.getRemoteAddr();
+        return com.smashflow.security.RateLimitingFilter.getClientIp(request);
     }
 }

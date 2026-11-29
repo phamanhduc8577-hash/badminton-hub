@@ -35,6 +35,11 @@ public class AuthController {
         return ResponseEntity.ok(authService.requestForgotPassword(request.getPhone()));
     }
 
+    @PostMapping("/reset-password")
+    public ResponseEntity<AuthResponse> resetPassword(@Valid @RequestBody com.smashflow.dto.ResetPasswordRequest request) {
+        return ResponseEntity.ok(authService.resetPassword(request));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<AuthResponse> getCurrentUser(@AuthenticationPrincipal User user,
                                                       @RequestHeader(value = "Authorization", required = false) String authHeader) {
