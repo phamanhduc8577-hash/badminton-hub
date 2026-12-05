@@ -981,7 +981,7 @@ export const SessionListView: React.FC = () => {
               {/* Bảng giá Full Ca */}
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="text-[11px] font-black uppercase text-slate-800 tracking-wider">
-                  💰 Giá Full Ca (VNĐ)
+                  Giá Full Ca (VNĐ)
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div>
@@ -1030,7 +1030,7 @@ export const SessionListView: React.FC = () => {
               {/* Bảng giá Ca 2 Tiếng (Tùy chọn) */}
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="text-[11px] font-black uppercase text-slate-800 tracking-wider">
-                  ⏱️ Giá Ca 2 Tiếng (Tùy chọn - VNĐ)
+                  Giá Ca 2 Tiếng (VNĐ)
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div>

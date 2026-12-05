@@ -27,9 +27,9 @@ describe('CreateSessionView - số sân, tên sân, số slot', () => {
 
   it('tên sân và slot gợi ý theo số sân cho tới khi Host tự sửa', () => {
     renderView()
-    const count = screen.getByLabelText('Số sân') as HTMLInputElement
-    const names = screen.getByLabelText(/Tên sân/) as HTMLInputElement
-    const slots = screen.getByLabelText('Số lượng Slot tối đa') as HTMLInputElement
+    const count = screen.getByLabelText('Số lượng sân') as HTMLInputElement
+    const names = screen.getByLabelText('Số sân') as HTMLInputElement
+    const slots = screen.getByLabelText('Số slot tối đa') as HTMLInputElement
 
     expect(names.value).toBe('Sân 1, Sân 2')
     expect(slots.value).toBe('16')
@@ -56,8 +56,8 @@ describe('CreateSessionView - số sân, tên sân, số slot', () => {
 
   it('ô số dạng chuỗi + inputMode numeric và có thông báo lỗi', () => {
     renderView()
-    const count = screen.getByLabelText('Số sân') as HTMLInputElement
-    const slots = screen.getByLabelText('Số lượng Slot tối đa') as HTMLInputElement
+    const count = screen.getByLabelText('Số lượng sân') as HTMLInputElement
+    const slots = screen.getByLabelText('Số slot tối đa') as HTMLInputElement
     expect(count).toHaveAttribute('inputmode', 'numeric')
     expect(slots).toHaveAttribute('inputmode', 'numeric')
 
@@ -74,7 +74,7 @@ describe('CreateSessionView - số sân, tên sân, số slot', () => {
     fireEvent.change(screen.getByPlaceholderText(/Nhập tiêu đề ca đánh/), { target: { value: 'Ca test' } })
     fireEvent.change(screen.getByPlaceholderText(/Nhập tên sân/), { target: { value: 'Sân X' } })
     fireEvent.change(screen.getByPlaceholderText(/Nhập địa chỉ/), { target: { value: '1 Đường A' } })
-    fireEvent.change(screen.getByLabelText('Số lượng Slot tối đa'), { target: { value: '0' } })
+    fireEvent.change(screen.getByLabelText('Số slot tối đa'), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: /Tạo ca đánh/ }))
     expect(await screen.findAllByText('Số slot phải từ 1 đến 60.')).not.toHaveLength(0)
     expect(api.post).not.toHaveBeenCalled()
@@ -86,7 +86,7 @@ describe('CreateSessionView - số sân, tên sân, số slot', () => {
     fireEvent.change(screen.getByPlaceholderText(/Nhập tiêu đề ca đánh/), { target: { value: 'Ca test' } })
     fireEvent.change(screen.getByPlaceholderText(/Nhập tên sân/), { target: { value: 'Sân X' } })
     fireEvent.change(screen.getByPlaceholderText(/Nhập địa chỉ/), { target: { value: '1 Đường A' } })
-    fireEvent.change(screen.getByLabelText('Số sân'), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText('Số lượng sân'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: /Tạo ca đánh/ }))
 
     await waitFor(() => expect(api.post).toHaveBeenCalled())
@@ -97,7 +97,7 @@ describe('CreateSessionView - số sân, tên sân, số slot', () => {
 
   it('tiêu đề tiền cọc đã sửa thành "Tiền cọc giữ chỗ"', () => {
     renderView()
-    expect(screen.getByText('Ma trận giá slot & Tiền cọc giữ chỗ')).toBeInTheDocument()
+    expect(screen.getByText('Giá slot & Tiền cọc giữ chỗ')).toBeInTheDocument()
     expect(screen.queryByText(/Tiền cọc 30%/)).not.toBeInTheDocument()
   })
 })

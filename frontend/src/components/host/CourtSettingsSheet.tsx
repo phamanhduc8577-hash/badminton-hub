@@ -78,7 +78,7 @@ const CourtSettingsSheetContent: React.FC<CourtSettingsSheetProps> = ({
       <div className="space-y-4 text-sm sm:text-xs">
         <div>
           <label htmlFor={namesId} className="block text-slate-700 font-bold mb-1.5">
-            Danh sách sân (ngăn cách bằng dấu phẩy)
+            Số sân
           </label>
           <input
             id={namesId}
@@ -126,7 +126,7 @@ const CourtSettingsSheetContent: React.FC<CourtSettingsSheetProps> = ({
             <ul className="space-y-1.5">
               {courtList.map((c) => (
                 <li key={c} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 pl-3">
-                  <span className="font-bold text-slate-900">🏸 {c}</span>
+                  <span className="font-bold text-slate-900">{c}</span>
                   <button
                     type="button"
                     disabled={pending}

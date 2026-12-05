@@ -187,8 +187,7 @@ export const CreateSessionView: React.FC = () => {
             <Plus size={20} />
           </div>
           <div>
-            <h1 className="text-lg font-black text-slate-900">Thiết lập ca đánh mới</h1>
-            <p className="text-xs text-slate-600 font-medium">Cấu hình thời gian, ma trận giá slot động và chi phí ca sân</p>
+            <h1 className="text-lg font-bold text-slate-900">Tạo ca đánh mới</h1>
           </div>
         </div>
 
@@ -212,7 +211,7 @@ export const CreateSessionView: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder="Nhập tiêu đề ca đánh (VD: Ca Giao Lưu Chiều T7, Kèo Đánh Đôi...)"
+                placeholder="Nhập tiêu đề ca đánh (VD: Giao lưu tối T7)"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded-xl p-3 text-slate-900 font-semibold text-sm focus:border-slate-900 focus:outline-none shadow-sm"
@@ -223,26 +222,26 @@ export const CreateSessionView: React.FC = () => {
             <div className="p-4.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
               <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
                 <MapPin size={15} className="text-rose-600" />
-                <span>Địa điểm sân thi đấu & Check-in GPS</span>
+                <span>Địa điểm sân</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-600 mb-1 text-[11px]">Tên sân thi đấu</label>
+                  <label className="block font-bold text-slate-600 mb-1 text-[11px]">Tên sân</label>
                   <input
                     type="text"
                     required
-                    placeholder="Nhập tên sân (VD: Sân Cầu Lông Đại Phát, Sân Kỳ Hòa...)"
+                    placeholder="Nhập tên sân (VD: Đại Phát, Kỳ Hòa...)"
                     value={venueName}
                     onChange={(e) => setVenueName(e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-slate-900 font-bold focus:border-slate-900 focus:outline-none shadow-sm"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-600 mb-1 text-[11px]">Địa chỉ chi tiết</label>
+                  <label className="block font-bold text-slate-600 mb-1 text-[11px]">Địa chỉ</label>
                   <input
                     type="text"
                     required
-                    placeholder="Nhập địa chỉ (VD: 313/17 Phan Huy Ích, P.14, Gò Vấp...)"
+                    placeholder="Nhập địa chỉ (VD: 313/17 Phan Huy Ích, Gò Vấp...)"
                     value={venueAddress}
                     onChange={(e) => setVenueAddress(e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-slate-900 font-semibold focus:border-slate-900 focus:outline-none shadow-sm"
@@ -281,7 +280,7 @@ export const CreateSessionView: React.FC = () => {
 
               <div>
                 <label htmlFor="create-court-count" className="block font-bold text-slate-700 mb-1.5">
-                  Số sân
+                  Số lượng sân
                 </label>
                 <input
                   id="create-court-count"
@@ -306,7 +305,7 @@ export const CreateSessionView: React.FC = () => {
 
               <div>
                 <label htmlFor="create-court-names" className="block font-bold text-slate-700 mb-1.5">
-                  Tên sân (ngăn cách bằng dấu phẩy)
+                  Số sân
                 </label>
                 <input
                   id="create-court-names"
@@ -346,7 +345,7 @@ export const CreateSessionView: React.FC = () => {
 
             <div>
               <label htmlFor="create-max-slots" className="block font-bold text-slate-700 mb-1.5">
-                Số lượng Slot tối đa
+                Số slot tối đa
               </label>
               <input
                 id="create-max-slots"
@@ -360,38 +359,35 @@ export const CreateSessionView: React.FC = () => {
                   setMaxSlotsTouched(true)
                 }}
                 aria-invalid={!!maxSlotsError}
-                aria-describedby="create-max-slots-hint"
+                aria-describedby={maxSlotsError ? 'create-max-slots-hint' : undefined}
                 className={`w-full sm:w-1/3 bg-white border rounded-xl p-2.5 text-slate-900 font-bold focus:outline-none shadow-sm ${
                   maxSlotsError ? 'border-rose-500 focus:border-rose-600' : 'border-slate-200 focus:border-slate-900'
                 }`}
               />
-              <p
-                id="create-max-slots-hint"
-                role={maxSlotsError ? 'alert' : undefined}
-                className={`mt-1 text-[11px] font-bold ${maxSlotsError ? 'text-rose-600' : 'text-slate-500'}`}
-              >
-                {maxSlotsError ??
-                  (maxSlotsTouched ? 'Gợi ý: 8 người mỗi sân.' : `Tự gợi ý ${courtCount || 0} sân × 8 người.`)}
-              </p>
+              {maxSlotsError && (
+                <p id="create-max-slots-hint" role="alert" className="mt-1 text-[11px] font-bold text-rose-600">
+                  {maxSlotsError}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Pricing Matrix Setup */}
+          {/* Pricing Setup */}
           <div className="p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
               <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
                 <DollarSign size={15} className="text-rose-600" />
-                <span>Ma trận giá slot & Tiền cọc giữ chỗ</span>
+                <span>Giá slot & Tiền cọc giữ chỗ</span>
               </h3>
-              <span className="text-[11px] font-black px-2.5 py-0.5 rounded-lg bg-slate-900 text-white shadow-xs w-fit">
-                ⏱️ Khung ca: {sessionHours} Giờ ({sessionHours === 2 ? 'Ca chuẩn 2 Tiếng' : sessionHours === 3 ? 'Ca kéo dài 3 Tiếng' : `Ca ${sessionHours} Tiếng`})
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-900 text-white w-fit tabular-nums">
+                Ca {sessionHours} giờ
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Slot Nam cố định ({sessionHours}h)
+                  Nam cố định ({sessionHours}h)
                 </label>
                 <CurrencyInput
                   value={memberMalePrice}
@@ -401,7 +397,7 @@ export const CreateSessionView: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Slot Nữ cố định ({sessionHours}h - Trợ giá)
+                  Nữ cố định ({sessionHours}h)
                 </label>
                 <CurrencyInput
                   value={memberFemalePrice}
@@ -412,7 +408,7 @@ export const CreateSessionView: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Slot Nam vãng lai ({sessionHours}h)
+                  Nam vãng lai ({sessionHours}h)
                 </label>
                 <CurrencyInput
                   value={guestMalePrice}
@@ -422,7 +418,7 @@ export const CreateSessionView: React.FC = () => {
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  Slot Nữ vãng lai ({sessionHours}h - Trợ giá)
+                  Nữ vãng lai ({sessionHours}h)
                 </label>
                 <CurrencyInput
                   value={guestFemalePrice}
@@ -435,15 +431,9 @@ export const CreateSessionView: React.FC = () => {
             {/* If session is > 2h, show 2h partial slot options */}
             {sessionHours > 2 && (
               <div className="pt-3 border-t border-slate-200/90 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
-                    <span>Giá slot tùy chọn chỉ đánh 2 Tiếng (Cho người về sớm / không đánh hết ca {sessionHours}h):</span>
-                  </span>
-                  <span className="text-[10px] bg-slate-100 text-slate-800 font-bold px-2 py-0.5 rounded border border-slate-200">
-                    Slot 2h Linh Hoạt
-                  </span>
-                </div>
+                <span className="block text-[11px] font-bold text-slate-900 uppercase tracking-wide">
+                  Giá đánh 2 giờ
+                </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
@@ -493,7 +483,7 @@ export const CreateSessionView: React.FC = () => {
 
             <div>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                Tiền cọc giữ chỗ vãng lai VietQR (VNĐ)
+                Tiền cọc giữ chỗ vãng lai (VNĐ)
               </label>
               <div className="w-full sm:w-1/2">
                 <CurrencyInput
@@ -508,7 +498,7 @@ export const CreateSessionView: React.FC = () => {
           <div className="p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
             <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
               <Receipt size={15} className="text-slate-900" />
-              <span>Dự toán chi phí ca (Hạch toán lãi ròng tự động)</span>
+              <span>Chi phí ca sân</span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -543,7 +533,7 @@ export const CreateSessionView: React.FC = () => {
             disabled={createMutation.isPending}
             className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 font-bold text-white rounded-xl text-xs shadow-md transition active:scale-95 disabled:opacity-50"
           >
-            {createMutation.isPending ? 'Đang tạo ca...' : 'Tạo ca đánh & Mở đăng ký ngay'}
+            {createMutation.isPending ? 'Đang tạo ca...' : 'Tạo ca đánh'}
           </button>
         </form>
       </div>
