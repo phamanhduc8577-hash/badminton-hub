@@ -1288,7 +1288,7 @@ export const HostDashboardView: React.FC = () => {
                               <DuckMascot
                                 src={p.avatarUrl || '/duck-mascot.png'}
                                 size={32}
-                                rounded="lg"
+                                rounded="xl"
                                 className="shrink-0 border border-slate-200/80"
                               />
                               <div className="min-w-0">
