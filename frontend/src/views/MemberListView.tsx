@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import { MemberProfile, PendingHandover } from '../types'
@@ -10,7 +10,6 @@ import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmSheet } from '../components/host/ConfirmSheet'
 import { ActionListItem, ActionListDivider } from '../components/host/ActionListItem'
 import {
-  Users,
   Clock,
   CheckCircle2,
   XCircle,
@@ -26,14 +25,6 @@ import {
   UserMinus,
   Loader2,
 } from 'lucide-react'
-
-interface AvatarOptimizePreview {
-  changed: number
-  failed: number
-  beforeKb: number
-  afterKb: number
-  savedKb: number
-}
 
 const membershipShortLabel = (m: MemberProfile) =>
   m.role === 'HOST'
@@ -71,9 +62,8 @@ export const MemberListView: React.FC = () => {
   const [confirmDowngradeMember, setConfirmDowngradeMember] = useState<MemberProfile | null>(null)
   const [confirmUpgradeMember, setConfirmUpgradeMember] = useState<MemberProfile | null>(null)
   const [editingGenderMember, setEditingGenderMember] = useState<MemberProfile | null>(null)
-  // Menu "⋯" trên mobile + xác nhận tối ưu ảnh
+  // Menu "⋯" trên mobile
   const [actionMember, setActionMember] = useState<MemberProfile | null>(null)
-  const [optimizePreview, setOptimizePreview] = useState<AvatarOptimizePreview | null>(null)
 
   // Trạng thái chờ duyệt / từ chối theo từng thành viên
   const [pendingMemberIds, setPendingMemberIds] = useState<Record<number, number>>({})
@@ -160,47 +150,6 @@ export const MemberListView: React.FC = () => {
       showToast(err.response?.data?.message || 'Không thể khôi phục thành viên!', 'error')
     },
   })
-
-  // Mutations for Host
-  const optimizeAvatarsMutation = useMutation({
-    mutationFn: async (apply: boolean) => {
-      const res = await api.post('/members/optimize-avatars', null, { params: { apply } })
-      return res.data as {
-        changed: number
-        failed: number
-        beforeKb: number
-        afterKb: number
-        savedKb: number
-      }
-    },
-  })
-
-  const handleOptimizeAvatars = async () => {
-    try {
-      const preview = await optimizeAvatarsMutation.mutateAsync(false)
-      if (!preview.changed) {
-        showToast('Không có ảnh đại diện nào cần thu nhỏ thêm.', 'info')
-        return
-      }
-      setOptimizePreview(preview)
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Không thể tối ưu ảnh đại diện!', 'error')
-    }
-  }
-
-  const handleApplyOptimizeAvatars = async () => {
-    if (!optimizePreview) return
-    try {
-      await optimizeAvatarsMutation.mutateAsync(true)
-      queryClient.invalidateQueries({ queryKey: ['members'] })
-      queryClient.invalidateQueries({ queryKey: ['leaderboards'] })
-      showToast(`Đã thu nhỏ ${optimizePreview.changed} ảnh đại diện!`, 'success')
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Không thể tối ưu ảnh đại diện!', 'error')
-    } finally {
-      setOptimizePreview(null)
-    }
-  }
 
   // Mutations for Host
   const approveMutation = useMutation({
@@ -351,9 +300,14 @@ export const MemberListView: React.FC = () => {
   })
 
   // Filter lists
-  const fixedMembers = members.filter((m) => m.membershipType === 'FIXED' || m.role === 'HOST')
-  const pendingMembers = members.filter((m) => m.membershipType === 'PENDING_FIXED')
-  const casualMembers = members.filter((m) => m.membershipType === 'CASUAL' && m.role !== 'HOST')
+  const { fixedMembers, pendingMembers, casualMembers } = useMemo(
+    () => ({
+      fixedMembers: members.filter((m) => m.membershipType === 'FIXED' || m.role === 'HOST'),
+      pendingMembers: members.filter((m) => m.membershipType === 'PENDING_FIXED'),
+      casualMembers: members.filter((m) => m.membershipType === 'CASUAL' && m.role !== 'HOST'),
+    }),
+    [members]
+  )
 
   const currentList =
     activeTab === 'FIXED'
@@ -362,11 +316,13 @@ export const MemberListView: React.FC = () => {
       ? pendingMembers
       : casualMembers
 
-  const filteredList = currentList.filter((m) => {
-    const nameMatch = m.fullName.toLowerCase().includes(searchQuery.toLowerCase())
-    const phoneMatch = m.phone ? m.phone.includes(searchQuery) : false
-    return nameMatch || phoneMatch
-  })
+  const filteredList = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return currentList
+    return currentList.filter(
+      (m) => m.fullName.toLowerCase().includes(q) || (m.phone ? m.phone.includes(searchQuery.trim()) : false)
+    )
+  }, [currentList, searchQuery])
 
   return (
     <div className="space-y-6">
@@ -416,7 +372,7 @@ export const MemberListView: React.FC = () => {
                 </span>
               </div>
               <span className="text-xs text-slate-500 font-medium">
-                Bấm "Đã trao" sau khi đưa quà cho thành viên
+                Xác nhận sau khi trao quà
               </span>
             </div>
 
@@ -565,17 +521,17 @@ export const MemberListView: React.FC = () => {
                 </button>
               )}
             </div>
-            <span className="text-slate-500 font-medium">Hiển thị {filteredList.length} người</span>
+            <span className="text-slate-500 font-medium tabular-nums">{filteredList.length} người</span>
           </div>
 
         {isLoading ? (
           <div className="py-16 text-center text-slate-500 text-xs font-semibold animate-pulse">
-            Đang tải dữ liệu danh sách thành viên...
+            Đang tải danh sách thành viên...
           </div>
         ) : filteredList.length === 0 ? (
           <div className="py-14 text-center text-slate-500 text-xs space-y-2">
             <DuckMascot size={40} rounded="xl" className="mx-auto opacity-60" />
-            <p className="font-semibold">Không tìm thấy thành viên nào phù hợp.</p>
+            <p className="font-semibold">Không tìm thấy thành viên phù hợp.</p>
           </div>
         ) : (
           <>
@@ -596,8 +552,8 @@ export const MemberListView: React.FC = () => {
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-bold text-slate-900 text-sm truncate">{m.fullName}</span>
                       {m.role === 'HOST' && (
-                        <span className="text-[10px] px-1.5 py-0.2 bg-amber-100 text-amber-900 border border-amber-300 rounded font-black shrink-0">
-                          👑 Host
+                        <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded font-bold shrink-0">
+                          Host
                         </span>
                       )}
                     </div>
@@ -655,47 +611,47 @@ export const MemberListView: React.FC = () => {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider bg-slate-50/50">
-                  <th className="py-3 px-3">#</th>
-                  <th className="py-3 px-3">{user?.role === 'HOST' ? 'Họ và tên / SĐT' : 'Họ và tên'}</th>
-                  <th className="py-3 px-3">Giới tính</th>
-                  <th className="py-3 px-3">Phân loại</th>
-                  <th className="py-3 px-3">Chuyên cần</th>
-                  <th className="py-3 px-3">Thắng / Thua</th>
-                  <th className="py-3 px-3">ELO Trình độ</th>
-                  {user?.role === 'HOST' && <th className="py-3 px-3 text-right">Thao tác Host</th>}
+                <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider bg-slate-50/60 whitespace-nowrap">
+                  <th className="py-2.5 px-2.5 w-10">#</th>
+                  <th className="py-2.5 px-2.5">Thành viên</th>
+                  <th className="py-2.5 px-2.5">Giới tính</th>
+                  <th className="py-2.5 px-2.5">Phân loại</th>
+                  <th className="py-2.5 px-2.5">Tham gia</th>
+                  <th className="py-2.5 px-2.5">Thành tích</th>
+                  <th className="py-2.5 px-2.5">Rank / LP</th>
+                  {user?.role === 'HOST' && <th className="py-2.5 px-2.5 text-right">Thao tác</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
                 {filteredList.map((m, idx) => (
                   <tr key={m.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3.5 px-3 font-bold text-slate-400">{idx + 1}</td>
+                    <td className="py-3 px-2.5 font-bold text-slate-400 tabular-nums">{idx + 1}</td>
 
-                    <td className="py-3.5 px-3">
-                      <div className="flex items-center gap-3">
+                    <td className="py-3 px-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <DuckMascot
                           src={m.avatarUrl || '/duck-mascot.png'}
-                          size={36}
+                          size={34}
                           rounded="xl"
                           className="border border-slate-200 shadow-2xs shrink-0"
                         />
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-slate-900 text-sm">{m.fullName}</span>
+                            <span className="font-bold text-slate-900 text-sm truncate max-w-[180px]">{m.fullName}</span>
                             {m.role === 'HOST' && (
-                              <span className="text-[9px] px-1.5 py-0.2 bg-amber-100 text-amber-900 border border-amber-300 rounded font-black">
-                                👑 Host CLB
+                              <span className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded font-bold shrink-0">
+                                Host
                               </span>
                             )}
                           </div>
-                          {m.phone && <span className="text-[11px] text-slate-500">{m.phone}</span>}
+                          {m.phone && <span className="text-[11px] text-slate-500 tabular-nums">{m.phone}</span>}
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       {(() => {
-                        const badgeClass = `text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap text-center ${
+                        const badgeClass = `text-[11px] font-semibold px-2 py-0.5 rounded-md inline-flex items-center gap-1 whitespace-nowrap ${
                           m.gender === 'FEMALE'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-blue-50 text-blue-700 border border-blue-200'
@@ -705,12 +661,12 @@ export const MemberListView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setEditingGenderMember(m)}
-                            className={`${badgeClass} min-h-8 px-2.5 cursor-pointer hover:brightness-95 active:scale-95 transition`}
-                            title="Sửa giới tính (Host)"
+                            className={`${badgeClass} min-h-7 px-2 cursor-pointer hover:brightness-95 active:scale-95 transition`}
+                            title="Sửa giới tính"
                             aria-label={`Sửa giới tính của ${m.fullName}, hiện tại: ${label}`}
                           >
-                            <span>{label}</span>
-                            <Edit2 size={10} className="opacity-70" />
+                            <span>{m.gender === 'FEMALE' ? 'Nữ' : 'Nam'}</span>
+                            <Edit2 size={10} className="opacity-65" />
                           </button>
                         ) : (
                           <span className={badgeClass}>{label}</span>
@@ -718,59 +674,58 @@ export const MemberListView: React.FC = () => {
                       })()}
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       {m.role === 'HOST' ? (
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-900 text-white shadow-2xs inline-block whitespace-nowrap text-center">
-                          Quản trị viên
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-900 text-white inline-block whitespace-nowrap">
+                          Quản trị
                         </span>
                       ) : m.membershipType === 'FIXED' ? (
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit whitespace-nowrap">
-                          <CheckCircle2 size={12} className="text-emerald-600 shrink-0" />
-                          <span>Cố định (Chính thức)</span>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1 whitespace-nowrap">
+                          <CheckCircle2 size={11} className="text-emerald-600 shrink-0" />
+                          <span>Cố định</span>
                         </span>
                       ) : m.membershipType === 'PENDING_FIXED' ? (
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 flex items-center gap-1 w-fit animate-pulse whitespace-nowrap">
-                          <Clock size={12} className="text-amber-600 shrink-0" />
-                          <span>Chờ Host duyệt</span>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 inline-flex items-center gap-1 whitespace-nowrap">
+                          <Clock size={11} className="text-amber-600 shrink-0" />
+                          <span>Chờ duyệt</span>
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1 w-fit whitespace-nowrap">
-                          <span>Vãng lai</span>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 inline-block whitespace-nowrap">
+                          Vãng lai
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-3">
-                      <span className="font-bold text-slate-900 block">{m.sessionsAttended} ca</span>
-                      <span className="text-[10px] text-slate-500">đã tham gia</span>
+                    <td className="py-3 px-2.5 whitespace-nowrap tabular-nums">
+                      <span className="font-bold text-slate-900">{m.sessionsAttended} ca</span>
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3 px-2.5 whitespace-nowrap tabular-nums">
                       <span className="font-bold text-slate-900 block">
-                        {m.winCount} Win - {m.lossCount} Lose
+                        {m.winCount}W - {m.lossCount}L
                       </span>
-                      <span className="text-[10px] text-emerald-600 font-bold">{m.winRate}% Thắng</span>
+                      <span className="text-[11px] text-emerald-600 font-semibold">{m.winRate}% thắng</span>
                     </td>
 
-                    <td className="py-3.5 px-3">
+                    <td className="py-3 px-2.5 whitespace-nowrap">
                       {(() => {
                         const rankDisplay = getPlayerRankDisplay(m.eloScore || 0, m.placementMatches ?? 5, m.shieldMatches ?? 0)
                         return (
-                          <div className="flex items-center gap-1.5 flex-wrap">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <span
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${rankDisplay.bgClass} ${rankDisplay.borderClass} ${rankDisplay.textColor}`}
+                              className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${rankDisplay.bgClass} ${rankDisplay.borderClass} ${rankDisplay.textColor}`}
                             >
                               {rankDisplay.name}
                             </span>
-                            <span className="text-[11px] font-bold text-slate-700">
+                            <span className="text-[11px] font-semibold text-slate-600 tabular-nums">
                               {m.eloScore || 0} LP
                             </span>
                             {(m.shieldMatches ?? 0) > 0 && (
                               <span
                                 title={`${m.shieldMatches} trận giáp bảo vệ`}
-                                className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-300 font-extrabold text-[9px]"
+                                className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]"
                               >
-                                🛡️ {m.shieldMatches}
+                                Giáp {m.shieldMatches}
                               </span>
                             )}
                           </div>
@@ -780,34 +735,32 @@ export const MemberListView: React.FC = () => {
 
                     {/* Host Controls */}
                     {user?.role === 'HOST' && (
-                      <td className="py-3.5 px-3 text-right">
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
                         {m.role === 'HOST' ? (
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => openRankEditor(m)}
-                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-xl transition border border-slate-200"
-                              title="Chỉnh sửa Bậc Rank / LP trực tiếp cho Host"
+                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-lg transition border border-slate-200 cursor-pointer"
+                              title="Chỉnh Rank / LP"
                             >
                               <Award size={13} className="text-amber-600" />
                             </button>
                           </div>
                         ) : (
                           <div className="flex items-center justify-end gap-1.5">
-                            {/* Nút Host Chỉnh Sửa Rank trực tiếp */}
                             <button
                               onClick={() => openRankEditor(m)}
-                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-xl transition border border-slate-200"
-                              title="Chỉnh sửa Bậc Rank / LP trực tiếp cho người chơi"
+                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-lg transition border border-slate-200 cursor-pointer"
+                              title="Chỉnh Rank / LP"
                             >
                               <Award size={13} className="text-amber-600" />
                             </button>
 
-                            {/* Nút Host Reset Mật khẩu nhanh */}
                             <button
                               onClick={() => setConfirmResetPassMember(m)}
                               disabled={resetPasswordMutation.isPending}
-                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-xl transition border border-slate-200"
-                              title="Reset mật khẩu về 123456"
+                              className="p-1.5 bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 rounded-lg transition border border-slate-200 cursor-pointer"
+                              title="Đặt lại mật khẩu về 123456"
                             >
                               <KeyRound size={13} />
                             </button>
@@ -817,47 +770,46 @@ export const MemberListView: React.FC = () => {
                                 <button
                                   onClick={() => approveMutation.mutate(m.id)}
                                   disabled={isMemberPending(m.id)}
-                                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] rounded-xl flex items-center gap-1 shadow-sm active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                  title="Duyệt người này làm Thành Viên Cố Định"
+                                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] rounded-lg inline-flex items-center gap-1 shadow-xs active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
+                                  title="Duyệt thành viên Cố định"
                                 >
-                                  <CheckCircle2 size={13} />
-                                  <span>{isMemberPending(m.id) ? 'Đang xử lý...' : 'Duyệt Cố Định'}</span>
+                                  <CheckCircle2 size={12} />
+                                  <span>{isMemberPending(m.id) ? 'Đang xử lý...' : 'Duyệt'}</span>
                                 </button>
 
                                 <button
                                   onClick={() => rejectMutation.mutate(m.id)}
                                   disabled={isMemberPending(m.id)}
-                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-xl flex items-center gap-1 transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                  title="Từ chối và giữ ở trạng thái Vãng Lai"
+                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] rounded-lg inline-flex items-center gap-1 transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap cursor-pointer"
+                                  title="Từ chối và giữ ở trạng thái Vãng lai"
                                 >
-                                  <XCircle size={13} />
+                                  <XCircle size={12} />
                                   <span>Từ chối</span>
                                 </button>
                               </>
                             ) : m.membershipType === 'FIXED' ? (
                               <button
                                 onClick={() => setConfirmDowngradeMember(m)}
-                                className="px-3 py-1.5 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-bold text-[11px] rounded-xl border border-slate-200 transition"
-                                title="Hạ cấp về Khách Vãng Lai"
+                                className="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 font-semibold text-[11px] rounded-lg border border-slate-200 transition whitespace-nowrap cursor-pointer"
+                                title="Chuyển về Vãng Lai"
                               >
-                                <span>Chuyển về Vãng Lai</span>
+                                Về Vãng lai
                               </button>
                             ) : (
                               <button
                                 onClick={() => setConfirmUpgradeMember(m)}
-                                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-xl shadow-xs transition active:scale-95 flex items-center gap-1.5"
-                                title="Nâng cấp lên Thành Viên Cố Định"
+                                className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] rounded-lg shadow-xs transition active:scale-95 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                                title="Nâng cấp lên Thành viên Cố định"
                               >
-                                <UserCheck size={13} className="text-emerald-400" />
-                                <span>Lên Cố Định</span>
+                                <UserCheck size={12} className="text-emerald-400" />
+                                <span>Lên Cố định</span>
                               </button>
                             )}
 
-                            {/* Nút Xóa Thành Viên (tách xa nút Level Up) */}
                             <button
                               onClick={() => setConfirmDeleteMember(m)}
                               disabled={deleteMemberMutation.isPending}
-                              className="ml-3 p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-800 rounded-xl transition border border-rose-200 shadow-2xs"
+                              className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-800 rounded-lg transition border border-rose-200 cursor-pointer"
                               title="Xóa tài khoản thành viên này (Có thể khôi phục)"
                             >
                               <Trash2 size={13} />
@@ -1001,7 +953,7 @@ export const MemberListView: React.FC = () => {
               }}
               className="min-h-11 bg-slate-950 hover:bg-slate-800 text-white font-black text-sm sm:text-xs rounded-xl shadow active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {updateRankMutation.isPending ? 'Đang lưu...' : 'Lưu Bậc Rank'}
+              {updateRankMutation.isPending ? 'Đang lưu...' : 'Lưu Rank'}
             </button>
           </div>
         }
@@ -1010,7 +962,7 @@ export const MemberListView: React.FC = () => {
           <div className="space-y-4 text-sm sm:text-xs">
             <div>
               <label htmlFor="rank-lp-input" className="block text-slate-700 font-bold mb-1.5">
-                Điểm LP Tích Lũy Tổng (Total LP):
+                Điểm LP
               </label>
               <input
                 id="rank-lp-input"
@@ -1026,7 +978,7 @@ export const MemberListView: React.FC = () => {
 
             {/* Quick LP Tier Select Buttons for Host Convenience */}
             <div>
-              <span className="block text-slate-500 font-bold text-[11px] mb-1.5">Gợi ý chọn mốc Rank nhanh:</span>
+              <span className="block text-slate-500 font-bold text-[11px] mb-1.5">Chọn nhanh mốc Rank</span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 {LOL_RANKS.map((r) => (
                   <button
@@ -1047,7 +999,7 @@ export const MemberListView: React.FC = () => {
 
             <div>
               <label htmlFor="rank-placement-select" className="block text-slate-700 font-bold mb-1.5">
-                Trạng thái trận Phân Hạng (0..5 trận):
+                Trận phân hạng
               </label>
               <select
                 id="rank-placement-select"
@@ -1055,18 +1007,18 @@ export const MemberListView: React.FC = () => {
                 onChange={(e) => setManualPlacementsInput(Number(e.target.value))}
                 className="w-full min-h-11 border border-slate-300 rounded-xl px-2.5 text-slate-900 font-bold focus:outline-none focus:border-slate-900 bg-white"
               >
-                <option value={5}>✅ Đã hoàn thành phân hạng (Hiện Bậc Rank & Đoàn)</option>
-                <option value={0}>⏳ Chưa đánh trận nào (0/5)</option>
-                <option value={1}>⏳ Đã đánh 1 trận (1/5)</option>
-                <option value={2}>⏳ Đã đánh 2 trận (2/5)</option>
-                <option value={3}>⏳ Đã đánh 3 trận (3/5)</option>
-                <option value={4}>⏳ Đã đánh 4 trận (4/5)</option>
+                <option value={5}>Đã hoàn thành (hiện Rank)</option>
+                <option value={0}>0/5 trận</option>
+                <option value={1}>1/5 trận</option>
+                <option value={2}>2/5 trận</option>
+                <option value={3}>3/5 trận</option>
+                <option value={4}>4/5 trận</option>
               </select>
             </div>
 
             <div>
               <label htmlFor="rank-shield-input" className="block text-slate-700 font-bold mb-1.5">
-                Số trận Giáp Bảo Vệ Rank (Demotion Shield):
+                Giáp bảo vệ (trận)
               </label>
               <input
                 id="rank-shield-input"
@@ -1079,7 +1031,7 @@ export const MemberListView: React.FC = () => {
                 className="w-full min-h-11 border border-slate-300 rounded-xl px-3 text-slate-900 font-bold focus:outline-none focus:border-slate-900"
               />
               <span className="text-[11px] text-slate-500 block mt-1">
-                🛡️ Khi thua ở 0 LP, nếu còn giáp sẽ không bị rớt rank (giữ nguyên ở 0 LP).
+                Thua ở 0 LP sẽ trừ giáp thay vì rớt rank.
               </span>
             </div>
 
@@ -1089,17 +1041,17 @@ export const MemberListView: React.FC = () => {
               return (
                 <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-slate-500 font-bold uppercase block">Xem trước Rank:</span>
+                    <span className="text-[10px] text-slate-500 font-bold uppercase block">Xem trước</span>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className={`font-black text-sm ${preview.textColor}`}>{preview.name}</span>
                       {manualShieldInput > 0 && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[10px]">
-                          🛡️ {manualShieldInput} giáp
+                          {manualShieldInput} giáp
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="text-right font-bold text-slate-900">
+                  <div className="text-right font-bold text-slate-900 tabular-nums">
                     <span>{manualLpInput} LP</span>
                   </div>
                 </div>
@@ -1118,19 +1070,17 @@ export const MemberListView: React.FC = () => {
       >
         <div className="space-y-4">
           <p className="text-sm sm:text-xs text-slate-600 leading-relaxed">
-            Các tài khoản thành viên từng bị xóa. Nhấn <span className="font-bold text-emerald-700">"Khôi phục"</span> để đưa
-            thành viên trở lại hoạt động với đầy đủ lịch sử, LP và phân loại.
+            Chọn <span className="font-bold text-emerald-700">"Khôi phục"</span> để mở lại tài khoản cùng lịch sử và LP.
           </p>
 
           {isLoadingDeleted ? (
             <div className="py-10 text-center text-xs text-slate-500 font-semibold animate-pulse">
-              Đang tải danh sách thành viên đã xóa...
+              Đang tải danh sách...
             </div>
           ) : deletedMembers.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-500 space-y-2">
               <DuckMascot size={36} rounded="xl" className="mx-auto opacity-50" />
-              <p className="font-bold text-slate-700">Không có thành viên nào bị xóa gần đây!</p>
-              <p className="text-[11px] text-slate-400">Dữ liệu toàn bộ thành viên đều đang an toàn và đầy đủ.</p>
+              <p className="font-bold text-slate-700">Chưa có thành viên nào bị xóa.</p>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -1273,7 +1223,7 @@ export const MemberListView: React.FC = () => {
               {confirmDeleteMember.phone || 'Không có SĐT'})?
             </p>
             <p className="text-xs text-emerald-700 font-medium bg-emerald-50 p-2 rounded-xl border border-emerald-200">
-              💡 Dữ liệu không bị mất. Có thể khôi phục bất kỳ lúc nào qua nút "Khôi phục thành viên".
+              Dữ liệu được giữ lại, có thể khôi phục qua "Khôi phục thành viên".
             </p>
           </>
         )}
@@ -1380,7 +1330,7 @@ export const MemberListView: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-amber-800 font-medium bg-amber-50 p-2.5 rounded-xl border border-amber-200 leading-relaxed">
-              💡 Các ca đã đăng ký nhưng <b>chưa thanh toán</b> sẽ được tính lại giá theo giới tính mới. Ca đã thanh toán giữ nguyên để đối soát.
+              Ca chưa thanh toán sẽ tính lại giá theo giới tính mới; ca đã thanh toán giữ nguyên.
             </p>
 
             <button
@@ -1414,30 +1364,8 @@ export const MemberListView: React.FC = () => {
         {confirmUpgradeMember && (
           <p>
             Nâng cấp <b className="text-slate-900">{confirmUpgradeMember.fullName}</b> lên{' '}
-            <b className="text-emerald-700">Thành Viên Cố Định</b> chính thức của CLB?
+            <b className="text-emerald-700">Thành Viên Cố Định</b>?
           </p>
-        )}
-      </ConfirmSheet>
-
-      {/* Xác nhận tối ưu ảnh đại diện (thay window.confirm) */}
-      <ConfirmSheet
-        open={!!optimizePreview}
-        onClose={() => setOptimizePreview(null)}
-        title="Thu nhỏ ảnh đại diện"
-        confirmLabel="Tiếp tục thu nhỏ"
-        pendingLabel="Đang xử lý..."
-        destructive
-        pending={optimizeAvatarsMutation.isPending}
-        onConfirm={handleApplyOptimizeAvatars}
-      >
-        {optimizePreview && (
-          <>
-            <p>
-              Sẽ thu nhỏ <b>{optimizePreview.changed}</b> ảnh đại diện ({optimizePreview.beforeKb} KB → {optimizePreview.afterKb}{' '}
-              KB, tiết kiệm khoảng {optimizePreview.savedKb} KB mỗi lần tải danh sách).
-            </p>
-            <p className="text-xs text-rose-700 font-bold">Thao tác này ghi đè ảnh cũ và không thể hoàn tác.</p>
-          </>
         )}
       </ConfirmSheet>
     </div>

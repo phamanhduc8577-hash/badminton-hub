@@ -264,9 +264,11 @@ export const CreateSessionView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                  <span>Giờ kết thúc</span>
-                  <span className="text-[10px] text-indigo-700 font-bold">Tối thiểu 2h</span>
+                <label className="flex items-center justify-between gap-1.5 font-bold text-slate-700 mb-1.5">
+                  <span className="whitespace-nowrap">Giờ kết thúc</span>
+                  <span className="shrink-0 whitespace-nowrap rounded-md bg-slate-100 border border-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600">
+                    Tối thiểu 2h
+                  </span>
                 </label>
                 <input
                   type="datetime-local"
