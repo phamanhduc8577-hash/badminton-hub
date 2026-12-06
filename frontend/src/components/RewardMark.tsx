@@ -2,67 +2,62 @@ interface RewardMarkProps {
   type: string
   isReached: boolean
   isClaimed?: boolean
+  sealed?: boolean
   className?: string
 }
 
 const countOf = (type: string) => (type.endsWith('_2') ? 2 : type.endsWith('_3') ? 3 : 1)
 
-/** Ô quà theo loại. Hình CSS, không gradient, không animation. */
-export function RewardMark({ type, isReached, isClaimed = false, className = '' }: RewardMarkProps) {
+/** Hộp đóng khi chưa mở. Món quà chỉ hiện khi sealed=false. */
+export function RewardMark({
+  type,
+  isReached,
+  isClaimed = false,
+  sealed = false,
+  className = '',
+}: RewardMarkProps) {
   const drink = type.startsWith('REVIVE')
   const grip = type.startsWith('GRIP')
   const voucher = type.startsWith('DISCOUNT')
-  const percent = voucher ? type.slice('DISCOUNT_'.length) : ''
+  const n = countOf(type)
+  const main = voucher ? `${type.slice('DISCOUNT_'.length)}%` : drink || grip ? `×${n}` : 'Vớ'
+  const sub = drink ? 'Revive' : grip ? 'Quấn' : voucher ? 'Giảm' : 'Yonex'
 
   const tone = !isReached
-    ? 'border-slate-200 bg-slate-50 text-slate-400'
+    ? 'border-slate-200 bg-slate-100 text-slate-400'
     : isClaimed
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-      : drink
-        ? 'border-sky-200 bg-sky-50 text-sky-800'
-        : grip
-          ? 'border-stone-300 bg-stone-100 text-stone-700'
-          : voucher
-            ? 'border-slate-300 bg-white text-slate-900'
-            : 'border-slate-300 bg-slate-100 text-slate-800'
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      : 'border-slate-200 bg-slate-50 text-slate-800'
 
   return (
     <div
-      className={`relative flex h-16 items-center justify-center overflow-hidden rounded-xl border ${tone} ${className}`}
+      className={`flex h-24 items-center justify-center rounded-xl border ${tone} ${className}`}
       aria-hidden="true"
     >
-      {voucher && (
-        <>
-          <span className="absolute top-1/2 left-0 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-inherit bg-white" />
-          <span className="absolute top-1/2 right-0 h-3.5 w-3.5 translate-x-1/2 -translate-y-1/2 rounded-full border border-inherit bg-white" />
-          <span className="text-2xl font-bold tabular-nums tracking-tight">{percent}%</span>
-        </>
-      )}
-      {drink && (
-        <span className="flex items-end gap-1.5">
-          {Array.from({ length: countOf(type) }, (_, i) => (
-            <span key={i} className="flex flex-col items-center gap-0.5">
-              <span className="h-1 w-2 rounded-sm bg-current" />
-              <span className="h-7 w-3.5 rounded-b-md border border-current bg-white/70" />
-            </span>
-          ))}
-        </span>
-      )}
-      {grip && (
-        <span className="flex items-center gap-1.5">
-          {Array.from({ length: countOf(type) }, (_, i) => (
-            <span key={i} className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-current">
-              <span className="h-2.5 w-2.5 rounded-full border border-current" />
-            </span>
-          ))}
-        </span>
-      )}
-      {!drink && !grip && !voucher && (
-        <span className="flex items-end gap-1">
-          <span className="h-8 w-3.5 rounded-t-full rounded-b-md border border-current bg-white/70" />
-          <span className="h-8 w-3.5 rounded-t-full rounded-b-md border border-current bg-white/70" />
-        </span>
-      )}
+      <div className="relative h-[4.5rem] w-[5.5rem]">
+        <svg viewBox="0 0 88 72" className="absolute inset-0 h-full w-full">
+          {sealed ? (
+            <>
+              <rect x="16" y="28" width="56" height="36" rx="3.5" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
+              <rect x="10" y="14" width="68" height="16" rx="3.5" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
+              <rect x="39" y="14" width="10" height="50" fill="currentColor" />
+              <rect x="10" y="18" width="68" height="6" fill="currentColor" />
+            </>
+          ) : (
+            <>
+              <rect x="16" y="32" width="56" height="32" rx="3.5" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
+              <rect x="12" y="2" width="64" height="14" rx="3" fill="#fff" stroke="currentColor" strokeWidth="1.5" />
+              <rect x="39" y="2" width="10" height="14" fill="currentColor" />
+            </>
+          )}
+        </svg>
+        {!sealed && (
+          <div className="absolute inset-x-0 bottom-2.5 text-center">
+            <div className="text-sm font-bold tabular-nums leading-none">{main}</div>
+            <div className="mt-0.5 text-[10px] font-semibold leading-none opacity-75">{sub}</div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

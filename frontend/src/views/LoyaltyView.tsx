@@ -393,9 +393,10 @@ export const LoyaltyView: React.FC = () => {
                     )}
                   </div>
 
-                  <RewardMark type={m.type} isReached={isReached} isClaimed={isClaimed} className="mt-3" />
-                  <h3 className="mt-3 line-clamp-2 text-sm font-bold text-slate-900">{m.gift}</h3>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{m.desc}</p>
+                  <RewardMark type={m.type} isReached={isReached} isClaimed={isClaimed} sealed className="mt-3" />
+                  {isReached ? (
+                    <p className="mt-3 text-sm font-semibold text-slate-900">{isClaimed ? 'Xem quà' : 'Mở hộp'}</p>
+                  ) : null}
 
                   {!isReached && (
                     <div className="mt-3 space-y-1.5">
