@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import React, { useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../lib/api'
 import { LeaderboardEntry, LeaderboardPage } from '../types'
 import { useAuthStore } from '../store/useAuthStore'
@@ -9,42 +10,75 @@ import { getLolRank, getPlayerRankDisplay } from '../lib/ranks'
 
 const PAGE_SIZE = 30
 
+/** Tạo danh sách số trang kèm dấu '...' khi nhiều trang */
+function buildPageItems(current: number, totalPages: number): Array<number | 'ellipsis'> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i)
+  }
+  const items: Array<number | 'ellipsis'> = [0]
+  const start = Math.max(1, current - 1)
+  const end = Math.min(totalPages - 2, current + 1)
+  if (start > 1) items.push('ellipsis')
+  for (let i = start; i <= end; i++) items.push(i)
+  if (end < totalPages - 2) items.push('ellipsis')
+  items.push(totalPages - 1)
+  return items
+}
+
 export const LeaderboardView: React.FC = () => {
   const { user } = useAuthStore()
   const [tab, setTab] = useState<'attendance' | 'wins'>('attendance')
+  const [page, setPage] = useState(0)
+  const topRef = useRef<HTMLDivElement>(null)
 
-  // Chỉ tải bảng của tab đang mở, mỗi lần 30 người; "Xem thêm" mới tải trang kế tiếp
   const {
     data,
     isLoading,
     isError,
     refetch,
     isRefetching,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery<LeaderboardPage>({
-    queryKey: ['leaderboards', tab, user?.id ?? 'anon'],
-    queryFn: async ({ pageParam }) => {
+    isPlaceholderData,
+  } = useQuery<LeaderboardPage>({
+    queryKey: ['leaderboards', tab, page, user?.id ?? 'anon'],
+    queryFn: async () => {
       const res = await api.get(`/leaderboards/${tab}`, {
-        params: { page: pageParam, size: PAGE_SIZE },
+        params: { page, size: PAGE_SIZE },
       })
       return res.data
     },
-    initialPageParam: 0,
-    getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
+    placeholderData: (previousData, previousQuery) => {
+      const key = previousQuery?.queryKey
+      if (!key || key[1] !== tab || key[3] !== (user?.id ?? 'anon')) return undefined
+      return previousData
+    },
   })
 
-  const entries: LeaderboardEntry[] = data?.pages.flatMap((p) => p.entries) ?? []
-  const me: LeaderboardEntry | null = data?.pages[0]?.me ?? null
-  const total = data?.pages[0]?.total ?? 0
+  const entries: LeaderboardEntry[] = data?.entries ?? []
+  const me: LeaderboardEntry | null = data?.me ?? null
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const meIsListed = !!me && entries.some((e) => e.id === me.id)
-
-  // Nếu người xem nằm ngoài phần đã tải, ghim hạng của họ ngay dưới danh sách để khỏi phải cuộn tìm
+  // Nếu người xem nằm ngoài trang hiện tại, ghim hạng của họ ngay dưới danh sách
   const renderList: { entry: LeaderboardEntry; pinned: boolean }[] = [
     ...entries.map((entry) => ({ entry, pinned: false })),
     ...(me && !meIsListed ? [{ entry: me, pinned: true }] : []),
   ]
+
+  const handleTabChange = (nextTab: 'attendance' | 'wins') => {
+    setTab(nextTab)
+    setPage(0)
+  }
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(0, Math.min(totalPages - 1, nextPage))
+    if (clamped === page) return
+    setPage(clamped)
+    topRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
+  const rangeStart = total === 0 ? 0 : page * PAGE_SIZE + 1
+  const rangeEnd = Math.min(total, page * PAGE_SIZE + entries.length)
+  const pageItems = buildPageItems(page, totalPages)
 
   const getRankBadge = (rank: number) => {
     if (rank === 1) {
@@ -72,9 +106,8 @@ export const LeaderboardView: React.FC = () => {
       <div className="w-10 text-center font-black text-slate-400 text-sm shrink-0">#{rank}</div>
     )
   }
-
   return (
-    <div className="saas-card rounded-3xl p-5 sm:p-8 space-y-6 border border-slate-300 shadow-xl shadow-slate-900/[0.04]">
+    <div ref={topRef} className="saas-card rounded-3xl p-5 sm:p-8 space-y-6 border border-slate-300 shadow-xl shadow-slate-900/[0.04]">
       {/* Editorial Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
         <div>
@@ -85,14 +118,13 @@ export const LeaderboardView: React.FC = () => {
             Bảng xếp hạng
           </h1>
         </div>
-
         {/* Tab Switcher & Total Count */}
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div role="tablist" aria-label="Loại bảng xếp hạng" className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold w-full sm:w-auto sm:min-w-[240px] shrink-0">
             <button
               role="tab"
               aria-selected={tab === 'attendance'}
-              onClick={() => setTab('attendance')}
+              onClick={() => handleTabChange('attendance')}
               className={`min-h-9 py-2 px-3.5 rounded-lg transition cursor-pointer whitespace-nowrap text-center ${
                 tab === 'attendance'
                   ? 'bg-white text-slate-950 shadow-xs border border-slate-200/80 font-black'
@@ -101,11 +133,10 @@ export const LeaderboardView: React.FC = () => {
             >
               Chuyên cần
             </button>
-
             <button
               role="tab"
               aria-selected={tab === 'wins'}
-              onClick={() => setTab('wins')}
+              onClick={() => handleTabChange('wins')}
               className={`min-h-9 py-2 px-3.5 rounded-lg transition cursor-pointer whitespace-nowrap text-center ${
                 tab === 'wins'
                   ? 'bg-white text-slate-950 shadow-xs border border-slate-200/80 font-black'
@@ -115,7 +146,6 @@ export const LeaderboardView: React.FC = () => {
               Thành tích
             </button>
           </div>
-
           {total > 0 && (
             <span className="hidden sm:inline-flex text-xs text-slate-500 font-bold bg-slate-100 px-3 py-2 rounded-xl border border-slate-200/80 shrink-0">
               {total} thành viên
@@ -123,7 +153,6 @@ export const LeaderboardView: React.FC = () => {
           )}
         </div>
       </div>
-
       {/* Leaderboard Table / Feed */}
       <div>
         {isLoading ? (
@@ -144,13 +173,11 @@ export const LeaderboardView: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className={`space-y-3 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
             {renderList.map(({ entry, pinned }) => {
               const isMe = me?.id === entry.id
-              const score = tab === 'attendance' ? entry.sessionsAttended : (entry.eloScore ?? 0)
               const rankDisplay = getPlayerRankDisplay(entry.eloScore ?? 0, entry.placementMatches ?? 5, entry.shieldMatches ?? 0)
               const baseTier = getLolRank(entry.eloScore ?? 0)
-
               return (
                 <React.Fragment key={`${pinned ? 'me-' : ''}${entry.id}`}>
                 {pinned && (
@@ -168,13 +195,11 @@ export const LeaderboardView: React.FC = () => {
                   {/* Left Player Info & 3D Helmet Crest */}
                   <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                     {getRankBadge(entry.rank)}
-
                     {tab === 'wins' && (
                       <div className="shrink-0">
                         <RankEmblem tier={baseTier} size="md" />
                       </div>
                     )}
-
                     {/* Member Avatar */}
                     <div className="shrink-0">
                       <DuckMascot
@@ -184,14 +209,12 @@ export const LeaderboardView: React.FC = () => {
                         className="shadow-sm border border-slate-200"
                       />
                     </div>
-
                     <div className="min-w-0">
                       <div className="flex items-center gap-2.5 flex-wrap">
                         <span className="font-black text-base text-slate-950 break-words min-w-0">{entry.fullName}</span>
                         {isMe && (
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-600 text-white font-black">Bạn</span>
                         )}
-
                         {/* LOL Tier Pill for Wins */}
                         {tab === 'wins' ? (
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -217,7 +240,6 @@ export const LeaderboardView: React.FC = () => {
                             🏸 Thành viên
                           </span>
                         )}
-
                         <span
                           className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${
                             entry.gender === 'FEMALE'
@@ -231,7 +253,6 @@ export const LeaderboardView: React.FC = () => {
                       {entry.phone && <span className="text-xs text-slate-500 font-semibold">{entry.phone}</span>}
                     </div>
                   </div>
-
                   {/* Right Score Matrix */}
                   <div className="text-left sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 flex sm:flex-col justify-between items-center sm:items-end">
                     {tab === 'attendance' ? (
@@ -262,19 +283,59 @@ export const LeaderboardView: React.FC = () => {
                 </React.Fragment>
               )
             })}
-
             {entries.length === 0 && (
               <p className="text-center py-10 text-sm font-bold text-slate-500">Chưa có dữ liệu xếp hạng.</p>
             )}
-
-            {hasNextPage && (
-              <button
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="w-full py-3 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            {totalPages > 1 && (
+              <nav
+                aria-label="Phân trang bảng xếp hạng"
+                className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80"
               >
-                {isFetchingNextPage ? 'Đang tải...' : `Xem thêm (${entries.length}/${total})`}
-              </button>
+                <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                  Hiển thị <b className="text-slate-900">{rangeStart}–{rangeEnd}</b> / {total} thành viên
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(page - 1)}
+                    disabled={page === 0}
+                    aria-label="Trang trước"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  {pageItems.map((item, idx) =>
+                    item === 'ellipsis' ? (
+                      <span key={`e-${idx}`} className="px-1.5 text-xs font-bold text-slate-400 select-none">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => goToPage(item)}
+                        aria-current={item === page ? 'page' : undefined}
+                        className={`inline-flex h-9 min-w-9 px-2.5 items-center justify-center rounded-xl text-xs font-bold tabular-nums transition cursor-pointer ${
+                          item === page
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+                        }`}
+                      >
+                        {item + 1}
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => goToPage(page + 1)}
+                    disabled={page >= totalPages - 1}
+                    aria-label="Trang sau"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </nav>
             )}
           </div>
         )}
