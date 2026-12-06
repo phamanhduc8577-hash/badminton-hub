@@ -391,18 +391,28 @@ export const LoyaltyView: React.FC = () => {
                   onClick={() => {
                     if (isReached) handleOpenUnboxing(m, isClaimed)
                   }}
-                  className={`flex flex-col rounded-2xl border border-slate-200 bg-white p-4 text-left ${
-                    isReached ? 'cursor-pointer hover:border-slate-300' : ''
+                  className={`flex flex-col rounded-2xl border p-4 text-left transition ${
+                    isClaimed
+                      ? 'border-emerald-300 bg-emerald-50'
+                      : 'border-slate-200 bg-white'
+                  } ${
+                    isReached
+                      ? isClaimed
+                        ? 'cursor-pointer hover:border-emerald-400'
+                        : 'cursor-pointer hover:border-slate-300'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold tabular-nums text-slate-500">Mốc {m.target}</span>
                     {isClaimed ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                        <Check size={12} strokeWidth={2.5} /> Đã nhận
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11px] font-bold text-emerald-950 shadow-sm shadow-emerald-400/70 ring-2 ring-emerald-300">
+                        <Check size={11} strokeWidth={3} /> Đã nhận
                       </span>
                     ) : isReached ? (
-                      <span className="text-[11px] font-semibold text-rose-700">Chưa nhận</span>
+                      <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                        Chưa nhận
+                      </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums text-slate-500">
                         <Lock size={11} /> Còn {m.target - attended}
