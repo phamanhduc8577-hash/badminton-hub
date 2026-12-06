@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import { LoyaltyReward, AttendanceRecord } from '../types'
 import { useAuthStore } from '../store/useAuthStore'
 import { BottomSheet } from '../components/BottomSheet'
+import { RewardMark } from '../components/RewardMark'
 import { formatVnTime, getVnParts, vnDateKey } from '../lib/dateUtils'
 import {
   Gift,
@@ -392,6 +393,7 @@ export const LoyaltyView: React.FC = () => {
                     )}
                   </div>
 
+                  <RewardMark type={m.type} isReached={isReached} isClaimed={isClaimed} className="mt-3" />
                   <h3 className="mt-3 line-clamp-2 text-sm font-bold text-slate-900">{m.gift}</h3>
                   <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{m.desc}</p>
 
@@ -578,6 +580,12 @@ export const LoyaltyView: React.FC = () => {
         {unboxingMilestone && (
           <>
             <div className="flex flex-col items-center gap-4 py-2 text-center">
+                <RewardMark
+                  type={unboxingMilestone.type}
+                  isReached
+                  isClaimed={unboxingMilestone.isClaimed}
+                  className="w-full"
+                />
                 <div>
                   <h3 className="text-lg font-bold text-slate-950">{unboxingMilestone.gift}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-500">{unboxingMilestone.desc}</p>
