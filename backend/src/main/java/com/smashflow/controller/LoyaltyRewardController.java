@@ -2,6 +2,7 @@ package com.smashflow.controller;
 
 import com.smashflow.dto.AttendanceHistoryResponse;
 import com.smashflow.dto.LoyaltyRewardResponse;
+import com.smashflow.dto.OpenRewardResponse;
 import com.smashflow.dto.PendingHandoverResponse;
 import com.smashflow.model.User;
 import com.smashflow.service.LoyaltyRewardService;
@@ -35,6 +36,13 @@ public class LoyaltyRewardController {
     @PreAuthorize("hasRole('HOST')")
     public ResponseEntity<List<PendingHandoverResponse>> getPendingHandovers() {
         return ResponseEntity.ok(loyaltyRewardService.getPendingHandovers());
+    }
+
+    /** Member mở voucher: trừ vào ca hôm nay và đánh dấu đã dùng. Quà vật lý vẫn do Host trao. */
+    @PostMapping("/{rewardId}/open")
+    public ResponseEntity<OpenRewardResponse> openReward(@PathVariable Long rewardId,
+                                                         @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(loyaltyRewardService.openReward(rewardId, user));
     }
 
     /** Host xác nhận đã trao quà tận tay. Member không còn tự nhận quà. */

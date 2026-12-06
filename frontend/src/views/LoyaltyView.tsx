@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { LoyaltyReward, AttendanceRecord } from '../types'
@@ -41,13 +41,13 @@ const monthNamesVi = [
 export const LoyaltyView: React.FC = () => {
   const { user, setAuth, token } = useAuthStore()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [activeTab, setActiveTab] = useState<'REWARDS' | 'CALENDAR'>('REWARDS')
   const [currentDate, setCurrentDate] = useState(vnMonthStart)
 
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'READY' | 'CLAIMED' | 'LOCKED'>('ALL')
 
-  // Trạng thái Popup nổ quà 3D
   const [unboxingMilestone, setUnboxingMilestone] = useState<{
     target: number
     gift: string
@@ -55,12 +55,11 @@ export const LoyaltyView: React.FC = () => {
     type: string
     tier?: 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'LEGEND'
     isClaimed: boolean
+    note?: string
   } | null>(null)
 
-  // Chi tiết ngày trên lịch
   const [selectedDay, setSelectedDay] = useState<{ label: string; records: AttendanceRecord[] } | null>(null)
 
-  // Đồng bộ profile
   const { data: profile } = useQuery({
     queryKey: ['my-profile'],
     queryFn: async () => {
@@ -74,7 +73,6 @@ export const LoyaltyView: React.FC = () => {
     staleTime: 30_000,
   })
 
-  // Danh sách quà
   const { data: rewards } = useQuery<LoyaltyReward[]>({
     queryKey: ['loyalty-rewards'],
     queryFn: async () => {
@@ -85,7 +83,6 @@ export const LoyaltyView: React.FC = () => {
     staleTime: 30_000,
   })
 
-  // Lịch sử điểm danh
   const { data: history } = useQuery<AttendanceRecord[]>({
     queryKey: ['attendance-history'],
     queryFn: async () => {
@@ -108,20 +105,20 @@ export const LoyaltyView: React.FC = () => {
     isGrand?: boolean
   }> = [
     { target: 5, gift: '1 chai Revive', desc: 'Nhận tại sân.', type: 'REVIVE', tier: 'BRONZE', tag: 'Bù khoáng' },
-    { target: 10, gift: 'Giảm 15% tiền slot', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_15', tier: 'BRONZE', tag: 'Ưu đãi 15%' },
+    { target: 10, gift: 'Giảm 15% tiền slot', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_15', tier: 'BRONZE', tag: 'Ưu đãi 15%' },
     { target: 20, gift: '1 quấn cán', desc: 'Nhận tại sân.', type: 'GRIP_1', tier: 'SILVER', tag: 'Phụ kiện' },
     { target: 25, gift: '2 quấn cán', desc: 'Nhận tại sân.', type: 'GRIP_2', tier: 'SILVER', tag: 'Phụ kiện' },
-    { target: 30, gift: 'Giảm 20% giá sân', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_20', tier: 'SILVER', tag: 'Trợ giá 20%' },
-    { target: 35, gift: 'Giảm 25% giá sân', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_25', tier: 'GOLD', tag: 'Trợ giá 25%' },
-    { target: 40, gift: 'Giảm 30% giá sân', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_30', tier: 'GOLD', tag: 'Trợ giá 30%' },
+    { target: 30, gift: 'Giảm 20% giá sân', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_20', tier: 'SILVER', tag: 'Trợ giá 20%' },
+    { target: 35, gift: 'Giảm 25% giá sân', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_25', tier: 'GOLD', tag: 'Trợ giá 25%' },
+    { target: 40, gift: 'Giảm 30% giá sân', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_30', tier: 'GOLD', tag: 'Trợ giá 30%' },
     { target: 45, gift: '2 chai Revive', desc: 'Nhận tại sân.', type: 'REVIVE_2', tier: 'GOLD', tag: 'Combo 2 chai' },
     { target: 50, gift: '3 quấn cán', desc: 'Nhận tại sân.', type: 'GRIP_3', tier: 'GOLD', tag: 'Set 3 quấn' },
     { target: 55, gift: '3 chai Revive', desc: 'Nhận tại sân.', type: 'REVIVE_3', tier: 'DIAMOND', tag: 'Combo 3 chai' },
-    { target: 60, gift: 'Giảm 30% tiền slot', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_30', tier: 'DIAMOND', tag: 'Trợ giá 30%' },
-    { target: 65, gift: 'Giảm 35% tiền slot', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_35', tier: 'DIAMOND', tag: 'Trợ giá 35%' },
+    { target: 60, gift: 'Giảm 30% tiền slot', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_30', tier: 'DIAMOND', tag: 'Trợ giá 30%' },
+    { target: 65, gift: 'Giảm 35% tiền slot', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_35', tier: 'DIAMOND', tag: 'Trợ giá 35%' },
     { target: 70, gift: '3 chai Revive', desc: 'Nhận tại sân.', type: 'REVIVE_3', tier: 'DIAMOND', tag: 'Tiếp sức' },
-    { target: 80, gift: 'Giảm 38% tiền slot', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_38', tier: 'DIAMOND', tag: 'Siêu giảm 38%' },
-    { target: 90, gift: 'Giảm 40% tiền slot', desc: 'Tự trừ ở ca đăng ký sau.', type: 'DISCOUNT_40', tier: 'LEGEND', tag: 'Đặc quyền 40%' },
+    { target: 80, gift: 'Giảm 38% tiền slot', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_38', tier: 'DIAMOND', tag: 'Siêu giảm 38%' },
+    { target: 90, gift: 'Giảm 40% tiền slot', desc: 'Trừ vào ca hôm nay.', type: 'DISCOUNT_40', tier: 'LEGEND', tag: 'Đặc quyền 40%' },
     { target: 100, gift: '1 đôi vớ Yonex', desc: 'Nhận tại sân.', type: 'YONEX_SOCKS', tier: 'LEGEND', tag: 'Tri ân 100 ca', isGrand: true },
   ]
 
@@ -155,18 +152,43 @@ export const LoyaltyView: React.FC = () => {
     return true
   })
 
-  const handleOpenUnboxing = (m: (typeof milestones)[number], isClaimed: boolean) => {
-    setUnboxingMilestone({
+  const handleOpenUnboxing = async (m: (typeof milestones)[number], isClaimed: boolean) => {
+    const base = {
       target: m.target,
       gift: m.gift,
       desc: m.desc,
       type: m.type,
       tier: m.tier,
       isClaimed,
-    })
+      note: '',
+    }
+    setUnboxingMilestone(base)
+    if (isClaimed || !isVoucherType(m.type)) return
+
+    const reward = rewards?.find((r) => r.milestoneSessions === m.target)
+    if (!reward) {
+      setUnboxingMilestone({ ...base, note: 'Chưa có quà này trên tài khoản.' })
+      return
+    }
+    try {
+      const res = await api.post(`/loyalty/${reward.id}/open`)
+      const applied = !!res.data?.applied || !!res.data?.reward?.isClaimed
+      setUnboxingMilestone({
+        ...base,
+        isClaimed: applied ? true : isClaimed,
+        note: res.data?.message || '',
+      })
+      if (res.data?.applied) {
+        queryClient.invalidateQueries({ queryKey: ['loyalty-rewards'] })
+      }
+    } catch (err: any) {
+      setUnboxingMilestone({
+        ...base,
+        note: err?.response?.data?.message || 'Không trừ được voucher.',
+      })
+    }
   }
 
-  // Lịch
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
   const firstDayIndex = new Date(year, month, 1).getDay()
@@ -185,13 +207,11 @@ export const LoyaltyView: React.FC = () => {
 
   return (
     <div className="saas-card rounded-3xl p-5 sm:p-8 space-y-6 border border-slate-300 shadow-xl shadow-slate-900/[0.04] bg-white">
-      {/* Header gọn gàng */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
         <div>
           <h1 className="text-xl font-bold text-slate-950">Đổi thưởng</h1>
         </div>
 
-        {/* Tab 50/50 */}
         <div
           role="tablist"
           aria-label="Loại hiển thị"
@@ -230,7 +250,6 @@ export const LoyaltyView: React.FC = () => {
         </div>
       </div>
 
-      {/* Action Banner khi có quà chờ mở */}
       {user && unclaimedCount > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 sm:p-4">
           <span className="truncate text-xs font-semibold text-amber-950">
@@ -246,7 +265,6 @@ export const LoyaltyView: React.FC = () => {
         </div>
       )}
 
-      {/* User Progress Profile Card (Linear Style) */}
       {user ? (
         <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0">
@@ -293,7 +311,6 @@ export const LoyaltyView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 1: BỘ SƯU TẬP HỘP QUÀ TRỰC QUAN (21st.dev Bento Grid) */}
       {activeTab === 'REWARDS' && (
         <div className="space-y-4 pt-1">
           <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-2 sm:flex-row sm:items-center sm:justify-between">
@@ -419,7 +436,6 @@ export const LoyaltyView: React.FC = () => {
             })}
           </div>
 
-          {/* Empty Filter State */}
           {filteredMilestones.length === 0 && (
             <div className="py-12 px-4 rounded-3xl bg-slate-50 border border-dashed border-slate-200 text-center">
               <Gift size={28} className="mx-auto text-slate-300 mb-2" />
@@ -436,10 +452,8 @@ export const LoyaltyView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: LỊCH RA SÂN (Linear Dot-Matrix Calendar) */}
       {activeTab === 'CALENDAR' && (
         <div className="space-y-4 pt-1 font-sans">
-          {/* Calendar Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-950 flex items-center gap-2">
@@ -479,9 +493,7 @@ export const LoyaltyView: React.FC = () => {
             </div>
           </div>
 
-          {/* Linear Calendar Card Table */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-            {/* Weekday Header */}
             <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/70 text-center">
               {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => (
                 <div
@@ -495,9 +507,7 @@ export const LoyaltyView: React.FC = () => {
               ))}
             </div>
 
-            {/* Grid 7 Cột với viền Hairline */}
             <div className="grid grid-cols-7 divide-x divide-y divide-slate-100 bg-slate-100">
-              {/* Ngày trống trước ngày 1 (Thứ Hai làm ngày đầu tuần: (firstDayIndex + 6) % 7) */}
               {Array.from({ length: (firstDayIndex + 6) % 7 }).map((_, idx) => (
                 <div key={`empty-${idx}`} className="min-h-[58px] sm:min-h-[72px] bg-slate-50/40" />
               ))}
@@ -571,7 +581,6 @@ export const LoyaltyView: React.FC = () => {
         </div>
       )}
 
-      {/* POPUP NỔ RƯƠNG 3D VÀ HÉ LỘ PHẦN THƯỞNG */}
       <BottomSheet
         open={!!unboxingMilestone}
         onClose={() => setUnboxingMilestone(null)}
@@ -593,8 +602,8 @@ export const LoyaltyView: React.FC = () => {
                 </div>
                 <p className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
                   {isVoucherType(unboxingMilestone.type)
-                    ? 'Voucher tự trừ khi đăng ký ca tiếp theo.'
-                    : 'Nhận quà tại sân với Host.'}
+                    ? unboxingMilestone.note || 'Voucher trừ vào ca hôm nay.'
+                    : 'Nhận tại sân. Host tích khi đã trao.'}
                 </p>
                 <button
                   type="button"
@@ -608,7 +617,6 @@ export const LoyaltyView: React.FC = () => {
         )}
       </BottomSheet>
 
-      {/* Modal chi tiết ngày trên lịch (Linear Sheet) */}
       <BottomSheet
         open={!!selectedDay}
         onClose={() => setSelectedDay(null)}

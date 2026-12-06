@@ -2,9 +2,12 @@ package com.smashflow.service;
 
 import com.smashflow.dto.AttendanceHistoryResponse;
 import com.smashflow.dto.LoyaltyRewardResponse;
+import com.smashflow.dto.OpenRewardResponse;
 import com.smashflow.dto.PendingHandoverResponse;
 import com.smashflow.model.CheckinStatus;
 import com.smashflow.model.LoyaltyReward;
+import com.smashflow.model.PaymentStatus;
+import com.smashflow.model.SessionParticipant;
 import com.smashflow.model.User;
 import com.smashflow.repository.LoyaltyRewardRepository;
 import com.smashflow.repository.SessionParticipantRepository;
@@ -12,7 +15,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -118,6 +124,96 @@ public class LoyaltyRewardService {
                         .createdAt(r.getCreatedAt())
                         .build())
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Member mở voucher. Có ca chưa thu trong ngày thì trừ thẳng vào ca đó và đánh dấu đã dùng.
+     * Không có ca hợp lệ thì giữ voucher. Quà vật lý không mở bằng API này.
+     */
+    @Transactional
+    public OpenRewardResponse openReward(Long rewardId, User actor) {
+        if (actor == null || actor.getId() == null) {
+            throw new RuntimeException("Bạn cần đăng nhập!");
+        }
+        LoyaltyReward reward = loyaltyRewardRepository.findByIdForUpdate(rewardId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phần thưởng!"));
+        if (reward.getUser() == null || !actor.getId().equals(reward.getUser().getId())) {
+            throw new RuntimeException("Không được mở quà của người khác!");
+        }
+        if (!isVoucherMilestone(reward.getMilestoneSessions())) {
+            throw new RuntimeException("Quà tại sân do Host xác nhận khi trao.");
+        }
+        if (Boolean.TRUE.equals(reward.getIsClaimed())) {
+            return OpenRewardResponse.builder()
+                    .reward(toResponse(reward))
+                    .applied(false)
+                    .message("Voucher này đã được dùng.")
+                    .build();
+        }
+
+        Integer percent = getVoucherDiscountPercent(reward.getMilestoneSessions());
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        List<SessionParticipant> todayRows = sessionParticipantRepository.findActiveByUserBetween(
+                actor.getId(), today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+
+        SessionParticipant target = null;
+        boolean sawPaid = false;
+        boolean sawBlocked = false;
+        for (SessionParticipant row : todayRows) {
+            if (row.getPaymentStatus() == PaymentStatus.PAID) {
+                sawPaid = true;
+                continue;
+            }
+            if (row.getVoucherRewardId() != null || adjustmentUsed(row)) {
+                sawBlocked = true;
+                continue;
+            }
+            target = row;
+            break;
+        }
+        if (target == null) {
+            String message = todayRows.isEmpty()
+                    ? "Hôm nay bạn chưa có ca. Voucher giữ lại, trừ khi bạn đăng ký ca."
+                    : (sawPaid && !sawBlocked
+                        ? "Ca hôm nay đã thu tiền. Voucher giữ lại."
+                        : "Ca hôm nay đã có ưu đãi. Voucher giữ lại.");
+            return OpenRewardResponse.builder().reward(toResponse(reward)).applied(false).message(message).build();
+        }
+
+        SessionParticipant locked = sessionParticipantRepository.findByIdForUpdate(target.getId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy lượt đăng ký!"));
+        if (locked.getPaymentStatus() == PaymentStatus.PAID
+                || locked.getVoucherRewardId() != null
+                || adjustmentUsed(locked)
+                || locked.getCheckinStatus() == CheckinStatus.ABSENT) {
+            return OpenRewardResponse.builder()
+                    .reward(toResponse(reward))
+                    .applied(false)
+                    .message("Ca hôm nay không trừ được. Voucher giữ lại.")
+                    .build();
+        }
+
+        BigDecimal base = locked.getBaseFee() != null ? locked.getBaseFee() : BigDecimal.ZERO;
+        BigDecimal discount = PricingCalculator.voucherDiscount(base, percent);
+        locked.setAdjustmentAmount(discount);
+        locked.setAdjustmentReason("Áp dụng Voucher " + percent + "% (Mốc " + reward.getMilestoneSessions() + " buổi)");
+        locked.setVoucherRewardId(reward.getId());
+        locked.setFinalFee(PricingCalculator.finalFee(base, discount));
+        sessionParticipantRepository.save(locked);
+
+        reward.setIsClaimed(true);
+        reward.setClaimedAt(LocalDateTime.now());
+        loyaltyRewardRepository.save(reward);
+        return OpenRewardResponse.builder()
+                .reward(toResponse(reward))
+                .applied(true)
+                .message("Đã trừ " + percent + "% vào ca hôm nay.")
+                .build();
+    }
+
+    private static boolean adjustmentUsed(SessionParticipant row) {
+        BigDecimal adj = row.getAdjustmentAmount() != null ? row.getAdjustmentAmount() : BigDecimal.ZERO;
+        return adj.compareTo(BigDecimal.ZERO) != 0;
     }
 
     /** Host xác nhận đã trao quà vật lý tận tay cho thành viên. */

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -80,6 +81,16 @@ public interface SessionParticipantRepository extends JpaRepository<SessionParti
 
     List<SessionParticipant> findByUserId(Long userId);
 
+    /** Lượt còn hiệu lực của user trong các ca bắt đầu trong khoảng (không tính vắng). */
+    @Query("SELECT sp FROM SessionParticipant sp JOIN FETCH sp.session s " +
+           "WHERE sp.user.id = :userId " +
+           "AND sp.checkinStatus <> com.smashflow.model.CheckinStatus.ABSENT " +
+           "AND s.startTime >= :from AND s.startTime < :to " +
+           "ORDER BY s.startTime ASC")
+    List<SessionParticipant> findActiveByUserBetween(@Param("userId") Long userId,
+                                                     @Param("from") LocalDateTime from,
+                                                     @Param("to") LocalDateTime to);
+
     boolean existsByGuestPhone(String guestPhone);
 
     @Query("SELECT COUNT(sp) FROM SessionParticipant sp WHERE (sp.guestPhone = :phone OR (sp.user IS NOT NULL AND sp.user.phone = :phone)) AND sp.checkinStatus != com.smashflow.model.CheckinStatus.ABSENT")
@@ -102,4 +113,3 @@ public interface SessionParticipantRepository extends JpaRepository<SessionParti
            "ORDER BY s.startTime DESC, sp.id DESC")
     List<SessionParticipant> findLegacyPaidWithDeposit();
 }
-
