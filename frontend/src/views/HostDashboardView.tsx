@@ -207,7 +207,7 @@ export const HostDashboardView: React.FC = () => {
       const res = await api.get(`/sessions/${id}`)
       return res.data
     },
-    // Ca đang diễn ra: tự tải lại 15s để thấy người tự điểm danh / chuyển khoản
+    // Ca đang diễn ra: tự tải lại 15s để thấy điểm danh của host và chuyển khoản
     refetchInterval: (query) => {
       const s = query.state.data
       return s && getEffectiveSessionStatus(s) === 'ACTIVE' ? 15000 : false
@@ -1059,7 +1059,7 @@ export const HostDashboardView: React.FC = () => {
                 type="button"
                 onClick={() => setShowQrModal(true)}
                 className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl bg-slate-950 text-white shadow"
-                aria-label="Mở mã QR điểm danh"
+                aria-label="Mở mã QR tham gia ca"
               >
                 <QrCode size={18} />
               </button>

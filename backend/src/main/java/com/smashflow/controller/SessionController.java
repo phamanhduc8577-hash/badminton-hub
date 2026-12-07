@@ -80,13 +80,6 @@ public class SessionController {
         return ResponseEntity.ok(sessionService.confirmDeposit(participantId));
     }
 
-    @PostMapping("/{sessionId}/checkin")
-    public ResponseEntity<ParticipantResponse> memberCheckin(@PathVariable Long sessionId,
-                                                             @AuthenticationPrincipal User user,
-                                                             @Valid @RequestBody CheckinRequest request) {
-        return ResponseEntity.ok(checkinAndPricingService.memberCheckin(sessionId, user, request));
-    }
-
     @PostMapping("/participants/{participantId}/manual-checkin")
     @PreAuthorize("hasRole('HOST')")
     public ResponseEntity<ParticipantResponse> hostManualCheckin(@PathVariable Long participantId) {

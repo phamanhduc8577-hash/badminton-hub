@@ -82,10 +82,6 @@ public class SessionService {
         return o instanceof Number n ? n.longValue() : 0L;
     }
 
-    public SessionResponse getSessionDetail(Long id) {
-        return getSessionDetail(id, null);
-    }
-
     public SessionResponse getSessionDetail(Long id, User currentUser) {
         Session session = sessionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy ca đánh!"));

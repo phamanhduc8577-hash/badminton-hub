@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -11,20 +11,6 @@ import { api } from '../lib/api'
 vi.mock('../lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
-
-// Thay máy quét camera thật (html5-qrcode cần camera) bằng nút giả lập kết quả quét
-vi.mock('../components/QrCameraScanner', async () => {
-  const R = await vi.importActual<typeof import('react')>('react')
-  return {
-    QrCameraScanner: (props: { onScanSuccess: (t: string) => void; onManualEntry?: () => void }) =>
-      R.createElement(
-        'div',
-        { 'data-testid': 'mock-scanner' },
-        R.createElement('button', { onClick: () => props.onScanSuccess('https://smashflow.app/sessions/5?token=badtok12') }, 'mock-scan'),
-        R.createElement('button', { onClick: () => props.onManualEntry?.() }, 'mock-manual')
-      ),
-  }
-})
 
 const hour = 60 * 60 * 1000
 const toLocalIso = (ms: number) => {
@@ -116,29 +102,12 @@ describe('SessionDetailView - mobile cho thành viên', () => {
     expect(screen.queryByText(/\*\*\*\*/)).not.toBeInTheDocument()
   })
 
-  it('nhập mã Token lỗi: hiện thông báo lỗi trong form nhập mã kèm lý do', async () => {
-    ;(api.post as any).mockRejectedValue(rejectWith('Mã điểm danh không đúng hoặc đã hết hạn!'))
+  it('thành viên không tự điểm danh: host điểm danh khi tới sân, không có form token', async () => {
     renderView()
-    fireEvent.click(await screen.findByRole('button', { name: /Nhập mã Token/i }))
-
-    const dialog = await screen.findByRole('dialog', { name: /Điểm danh 1-Chạm/i })
-    const input = within(dialog).getByLabelText(/Mã Token/i)
-    fireEvent.change(input, { target: { value: 'BADTOK12' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Xác nhận$/i }))
-
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Mã điểm danh không đúng hoặc đã hết hạn!')
-    expect(within(dialog).getByLabelText(/Mã Token/i)).toHaveValue('BADTOK12')
-    expect(api.post).toHaveBeenCalledWith('/sessions/5/checkin', { token: 'BADTOK12', durationHours: undefined })
-  })
-
-  it('nút "Nhập mã Token" mở thẳng form nhập tay chuẩn accessibility', async () => {
-    renderView()
-    fireEvent.click(await screen.findByRole('button', { name: /Nhập mã Token/i }))
-    const dialog = await screen.findByRole('dialog', { name: /Điểm danh 1-Chạm/i })
-    const input = within(dialog).getByLabelText(/Mã Token/i)
-    expect(input).toHaveAttribute('autocapitalize', 'characters')
-    expect(input).toHaveAttribute('autocorrect', 'off')
-    expect(input).toHaveAttribute('spellcheck', 'false')
+    expect(await screen.findByText(/Host sẽ điểm danh khi bạn đến sân/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Nhập mã Token/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: /Điểm danh 1-Chạm/i })).not.toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('tiền mặt: khóa cả 2 nút khi đang chờ; API lỗi thì KHÔNG báo "Host đã ghi nhận" mà hiện toast lỗi', async () => {

@@ -273,9 +273,11 @@ describe('HostDashboardView - thẻ điểm danh trên mobile', { timeout: 20000
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/matches/55'))
   })
 
-  it('mã QR ghi đúng cửa sổ tự điểm danh 30 phút trước giờ bắt đầu', async () => {
+  it('mã QR mở trang ca, không còn cửa sổ tự điểm danh', async () => {
     renderDashboard()
-    expect(await screen.findByText(/Thành viên tự điểm danh từ 30 phút trước giờ bắt đầu đến hết ca/)).toBeInTheDocument()
+    expect(await screen.findByText(/QR Tham gia ca/)).toBeInTheDocument()
+    expect(screen.getByText(/Khách mới quét Camera\/Zalo để đăng ký slot tại sân/)).toBeInTheDocument()
+    expect(screen.queryByText(/tự điểm danh/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/15 phút/)).not.toBeInTheDocument()
   })
 })

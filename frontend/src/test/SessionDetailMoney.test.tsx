@@ -12,8 +12,6 @@ vi.mock('../lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
 
-vi.mock('../components/QrCameraScanner', () => ({ QrCameraScanner: () => null }))
-
 const hour = 60 * 60 * 1000
 const toLocalIso = (ms: number) => {
   const d = new Date(ms)

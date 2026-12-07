@@ -1,13 +1,11 @@
 package com.smashflow.service;
 
 import com.smashflow.dto.CancelCheckinResponse;
-import com.smashflow.dto.CheckinRequest;
 import com.smashflow.dto.HostOverrideRequest;
 import com.smashflow.dto.ParticipantResponse;
 import com.smashflow.dto.SettlePaymentRequest;
 import com.smashflow.model.*;
 import com.smashflow.repository.SessionParticipantRepository;
-import com.smashflow.repository.SessionRepository;
 import com.smashflow.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,84 +20,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CheckinAndPricingService {
 
-    /** Mở tự điểm danh trước giờ bắt đầu ca bao nhiêu phút (Q4). */
-    static final long SELF_CHECKIN_OPEN_BEFORE_MINUTES = 30;
-
-    private final SessionRepository sessionRepository;
     private final SessionParticipantRepository participantRepository;
     private final UserRepository userRepository;
     private final LoyaltyRewardService loyaltyRewardService;
-    private final GeoLocationService geoLocationService;
     private final TelegramNotificationService telegramNotificationService;
-
-    @Transactional
-    public ParticipantResponse memberCheckin(Long sessionId, User user, CheckinRequest request) {
-        Session session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy ca đánh!"));
-
-        if (session.getStatus() == SessionStatus.CANCELLED) {
-            throw new RuntimeException("Ca này đã bị hủy, không thể điểm danh!");
-        }
-
-        // 1. Verify Dynamic QR Token
-        if (session.getCheckinToken() == null || !session.getCheckinToken().equalsIgnoreCase(request.getToken())) {
-            throw new RuntimeException("Mã QR điểm danh không chính xác!");
-        }
-
-        // 2. Cửa sổ tự điểm danh theo giờ ca (Q4): từ 30 phút trước giờ bắt đầu tới hết ca
-        LocalDateTime now = LocalDateTime.now();
-        if (now.isBefore(session.getStartTime().minusMinutes(SELF_CHECKIN_OPEN_BEFORE_MINUTES))) {
-            throw new RuntimeException("Chưa tới giờ điểm danh (mở trước giờ bắt đầu 30 phút)!");
-        }
-        if (now.isAfter(session.getEndTime())) {
-            throw new RuntimeException("Ca đã kết thúc, vui lòng gặp Host để điểm danh!");
-        }
-
-        // 3. Tìm lượt đăng ký rồi khóa dòng: bấm đúp / request song song phải chờ nhau
-        Long participantId = participantRepository.findBySessionIdAndUserId(sessionId, user.getId())
-                .orElseThrow(() -> new RuntimeException("Bạn chưa đăng ký tham gia ca đánh này!"))
-                .getId();
-        SessionParticipant participant = participantRepository.findByIdForUpdate(participantId)
-                .orElseThrow(() -> new RuntimeException("Bạn chưa đăng ký tham gia ca đánh này!"));
-
-        if (participant.getCheckinStatus() == CheckinStatus.ABSENT) {
-            throw new RuntimeException("Lượt đăng ký này đã bị đánh vắng, vui lòng gặp Host!");
-        }
-
-        // Check if first-time guest still has pending deposit
-        if (participant.getDepositStatus() == DepositStatus.PENDING) {
-            throw new RuntimeException("Bạn chưa hoàn tất chuyển khoản cọc hoặc Host chưa duyệt cọc! Vui lòng chờ Host xác nhận.");
-        }
-
-        if (participant.getCheckinStatus() == CheckinStatus.CHECKED_IN) {
-            throw new RuntimeException("Bạn đã điểm danh ca này rồi!");
-        }
-
-        // Khóa dòng user và nạp lại trong transaction (không ghi đè dữ liệu bằng principal cũ trong token)
-        userRepository.lockRowById(user.getId());
-        User managedUser = userRepository.findById(user.getId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản!"));
-
-        // 4. "Chỉ đánh 2 tiếng" lúc điểm danh: áp giá 2h nếu ca có giá 2h cho hạng này và lượt chưa thanh toán
-        if (request != null && PricingCalculator.isTwoHours(request.getDurationHours())
-                && participant.getPaymentStatus() != PaymentStatus.PAID) {
-            boolean memberTier = !Boolean.TRUE.equals(participant.getIsGuest());
-            if (PricingCalculator.hasTwoHourPrice(session, memberTier, participant.getGender())) {
-                participant.setDurationHours(PricingCalculator.TWO_HOURS);
-                PricingCalculator.reprice(participant, session, memberTier, participant.getGender(), PricingCalculator.TWO_HOURS);
-            }
-        }
-
-        participant.setCheckinStatus(CheckinStatus.CHECKED_IN);
-        participant.setCheckinAt(now);
-        participantRepository.saveAndFlush(participant);
-
-        // 5. Số buổi tính lại từ dữ liệu điểm danh (giống luồng Host), rồi xét quà chuyên cần
-        int attended = recalculateAttendance(managedUser);
-        loyaltyRewardService.grantEligibleRewards(managedUser, attended);
-
-        return PhoneMasking.maskForViewer(toParticipantResponse(participant), managedUser);
-    }
 
     @Transactional
     public ParticipantResponse hostCheckinManual(Long participantId) {

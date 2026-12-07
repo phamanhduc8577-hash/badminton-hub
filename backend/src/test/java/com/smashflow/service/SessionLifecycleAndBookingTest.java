@@ -330,15 +330,14 @@ class SessionLifecycleAndBookingTest {
         p.setDepositStatus(DepositStatus.PENDING);
         when(participantRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(p));
 
-        CheckinAndPricingService checkin = new CheckinAndPricingService(sessionRepository, participantRepository,
-                userRepository, mock(LoyaltyRewardService.class), mock(GeoLocationService.class), telegramNotificationService);
+        CheckinAndPricingService checkin = new CheckinAndPricingService(
+                participantRepository, userRepository, mock(LoyaltyRewardService.class), telegramNotificationService);
         SettlePaymentRequest settle = new SettlePaymentRequest();
         settle.setParticipantId(1L);
         settle.setPaymentMethod(PaymentMethod.CASH);
 
         assertThrows(RuntimeException.class, () -> checkin.settlePayment(settle, host));
         assertThrows(RuntimeException.class, () -> checkin.hostCheckinManual(1L));
-        assertThrows(RuntimeException.class, () -> checkin.memberCheckin(5L, member, new com.smashflow.dto.CheckinRequest()));
         assertThrows(RuntimeException.class, () -> service.confirmDeposit(1L));
         assertEquals(PaymentStatus.UNPAID, p.getPaymentStatus());
         assertEquals(CheckinStatus.PENDING, p.getCheckinStatus());

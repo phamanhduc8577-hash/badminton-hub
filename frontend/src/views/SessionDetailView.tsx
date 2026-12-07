@@ -773,7 +773,7 @@ export const SessionDetailView: React.FC = () => {
                       Bạn đã đăng ký slot thành công! Vui lòng hoàn tất chuyển khoản cọc.
                     </h4>
                     <p className="text-xs text-slate-600">
-                      Sau khi Host xác nhận đã nhận cọc, bạn sẽ được tự động mở đầy đủ chức năng Điểm danh QR và Thanh toán tại sân.
+                      Sau khi Host xác nhận đã nhận cọc, Host sẽ điểm danh khi bạn đến sân. Bạn thanh toán tiền sân tại chỗ.
                     </p>
                   </div>
 
@@ -1138,7 +1138,6 @@ export const SessionDetailView: React.FC = () => {
       <BottomSheet
         open={showJoinOptionModal}
         onClose={() => setShowJoinOptionModal(false)}
-        labelledBy="join-option-title"
         title={`Chọn Khung Giờ Đánh (${totalSessionHours} tiếng)`}
         bodyClassName="space-y-4"
         footer={

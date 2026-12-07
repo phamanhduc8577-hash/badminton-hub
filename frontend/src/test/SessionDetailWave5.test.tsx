@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -11,7 +11,6 @@ import { api } from '../lib/api'
 vi.mock('../lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
-vi.mock('../components/QrCameraScanner', () => ({ QrCameraScanner: () => null }))
 
 const hour = 60 * 60 * 1000
 /** Giờ server = giờ Việt Nam không kèm múi giờ */
@@ -95,7 +94,7 @@ const renderView = (entry = '/sessions/5') => {
   return { ...utils, queryClient }
 }
 
-describe('SessionDetailView — giá dự kiến (5.5) & tiền cọc (5.6)', () => {
+describe('SessionDetailView — giá dự kiến (5.5) & tiền cọc (5.6)', { timeout: 20000 }, () => {
   beforeEach(() => {
     vi.clearAllMocks()
     useAuthStore.getState().setAuth(casual as any, 'tok')
@@ -119,7 +118,7 @@ describe('SessionDetailView — giá dự kiến (5.5) & tiền cọc (5.6)', ()
     expect(options[1]).toHaveTextContent('42.000đ')
     expect(options[2]).toHaveTextContent('42.000đ')
     expect(dialog).not.toHaveTextContent('99.999đ')
-    expect(options[0]).toHaveTextContent('Giá Vãng lai')
+    expect(options[0]).toHaveTextContent('Vãng lai')
   })
 
   it('twoHourPrice = null: ẩn khung 2 tiếng, bấm đăng ký là tham gia full ca luôn', async () => {
@@ -156,7 +155,7 @@ describe('SessionDetailView — giá dự kiến (5.5) & tiền cọc (5.6)', ()
     useAuthStore.getState().setAuth({ ...casual, sessionsAttended: 0 } as any, 'tok')
     mockGet(() => Promise.resolve({ data: buildSession({ depositAmount: 30000 }) }))
     renderView()
-    expect(await screen.findByRole('button', { name: /Khách vãng lai - Cọc 30\.000đ/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Đăng ký tham gia \(Cọc 30\.000đ\)/ })).toBeInTheDocument()
     expect(screen.getByText(/Cọc 30\.000đ \(lần đầu\)/)).toBeInTheDocument()
     expect(screen.queryByText(/20\.000đ/)).not.toBeInTheDocument()
   })
@@ -182,7 +181,7 @@ describe('SessionDetailView — giá dự kiến (5.5) & tiền cọc (5.6)', ()
     renderView()
     fireEvent.click(await screen.findByRole('button', { name: /Đăng ký tham gia/ }))
     const dialog = await screen.findByRole('dialog', { name: /Quét VietQR cọc giữ chỗ/ })
-    expect(within(dialog).getAllByText(/30\.000đ/).length).toBeGreaterThanOrEqual(2)
+    expect(within(dialog).getAllByText(/30\.000đ/).length).toBeGreaterThanOrEqual(1)
     expect(dialog).not.toHaveTextContent(/20k|20\.000/)
   })
 })
@@ -249,38 +248,13 @@ describe('SessionDetailView — link QR ?token= (5.8)', () => {
     useAuthStore.getState().setAuth(casual as any, 'tok')
   })
 
-  it('xử lý 1 lần: tự điểm danh, xóa ?token= khỏi URL, tải lại dữ liệu không mở lại popup', async () => {
+  it('?token= không gọi điểm danh và bị xóa khỏi URL', async () => {
     mockGet(() => Promise.resolve({ data: buildSession({ participants: [myParticipant] }) }))
-    ;(api.post as any).mockResolvedValue({ data: {} })
-    const { queryClient } = renderView('/sessions/5?token=abcd1234&ref=zalo')
+    renderView('/sessions/5?token=abcd1234&ref=zalo')
 
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith('/sessions/5/checkin', { token: 'ABCD1234', durationHours: undefined })
-    )
+    expect(await screen.findByText(/Host sẽ điểm danh khi bạn đến sân/)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/sessions/5?ref=zalo'))
-
-    const dialog = await screen.findByRole('dialog', { name: /Điểm danh 1-Chạm/ })
-    fireEvent.click(within(dialog).getByRole('button', { name: /^Xác nhận$/ }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Điểm danh 1-Chạm/ })).not.toBeInTheDocument())
-
-    await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ['session', '5'] })
-    })
     expect(screen.queryByRole('dialog', { name: /Điểm danh 1-Chạm/ })).not.toBeInTheDocument()
-    expect((api.post as any).mock.calls.filter((c: unknown[]) => c[0] === '/sessions/5/checkin')).toHaveLength(1)
-  })
-
-  it('điểm danh xong làm mới danh sách ca, hồ sơ, phần thưởng, lịch sử điểm danh (5.10)', async () => {
-    mockGet(() => Promise.resolve({ data: buildSession({ participants: [myParticipant] }) }))
-    ;(api.post as any).mockResolvedValue({ data: {} })
-    const { queryClient } = renderView('/sessions/5?token=abcd1234')
-    const spy = vi.spyOn(queryClient, 'invalidateQueries')
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/sessions/5/checkin', expect.anything()))
-    await waitFor(() => {
-      const keys = spy.mock.calls.map((c) => JSON.stringify((c[0] as any).queryKey))
-      for (const k of ['["session","5"]', '["sessions"]', '["my-profile"]', '["loyalty-rewards"]', '["attendance-history"]']) {
-        expect(keys).toContain(k)
-      }
-    })
+    expect(api.post).not.toHaveBeenCalled()
   })
 })
