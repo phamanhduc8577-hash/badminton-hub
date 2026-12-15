@@ -77,14 +77,14 @@ describe('LoginView - Auth & Redirect Flow', () => {
     const enterOtpBtn = screen.getByText(/Đã có mã OTP từ Host\? Nhập mã ngay/i)
     fireEvent.click(enterOtpBtn)
 
-    expect(screen.getByText(/Đặt lại mật khẩu/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('123456')).toBeInTheDocument()
     expect(screen.getByPlaceholderText(/Tối thiểu 6 ký tự/i)).toBeInTheDocument()
     expect(screen.getByText(/Xác nhận đặt lại mật khẩu/i)).toBeInTheDocument()
 
-    // Click "Quay lại" returns to login
-    const backBtn = screen.getByText(/Quay lại/i)
-    fireEvent.click(backBtn)
-    expect(screen.getByText(/Đăng nhập hệ thống/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Quay lại/i))
+    expect(screen.getByRole('heading', { name: 'Khôi phục mật khẩu' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Quay lại/i))
+    expect(screen.getByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument()
   })
 })

@@ -76,6 +76,8 @@ describe('HostOverviewView - Đối soát cọc trước đây', () => {
   })
 
   it('hiển thị Quick-Access live session banner khi có ca trong danh sách', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-10-15T19:00:00.000Z'))
     const monthWithSession = {
       ...emptyMonth,
       sessionSummaries: [
@@ -100,7 +102,8 @@ describe('HostOverviewView - Đối soát cọc trước đây', () => {
     })
 
     renderView()
-    expect(await screen.findByText(/Ca Đấu Đang Diễn Ra/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Ca Đấu Đang Diễn Ra/ })).toBeInTheDocument()
     expect(screen.getByText(/Mở điều hành ca/)).toBeInTheDocument()
+    vi.useRealTimers()
   })
 })
