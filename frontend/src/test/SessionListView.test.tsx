@@ -122,4 +122,77 @@ describe('SessionListView - Tabs & Responsive Filtering', () => {
     expect(screen.getByText('Ca Tuần Trước (Đã kết thúc)')).toBeInTheDocument()
     expect(screen.queryByText('Ca Chủ Nhật Tuần Tới (Sắp diễn ra)')).not.toBeInTheDocument()
   })
+  it('does not invent leaderboard names when the board is empty', async () => {
+    const Wrapper = createWrapper()
+    render(<SessionListView />, { wrapper: Wrapper })
+
+    expect(await screen.findByText('Chưa có dữ liệu xếp hạng.')).toBeInTheDocument()
+    expect(screen.queryByText('Võ Long')).not.toBeInTheDocument()
+    expect(screen.queryByText('Phạm Đức')).not.toBeInTheDocument()
+  })
+
+  it('does not invent names when the leaderboard request fails', async () => {
+    ;(api.get as any).mockImplementation((url: string) => {
+      if (String(url).includes('leaderboards')) return Promise.reject(new Error('down'))
+      return Promise.resolve({ data: mockSessions })
+    })
+    const Wrapper = createWrapper()
+    render(<SessionListView />, { wrapper: Wrapper })
+
+    expect(await screen.findByText('Không tải được bảng xếp hạng.')).toBeInTheDocument()
+    expect(screen.queryByText('Võ Long')).not.toBeInTheDocument()
+  })
+
+  it('picks the live booked session for the hero, not the first API row', async () => {
+    const row = (partial: Record<string, unknown>) => ({
+      venueName: 'Sân A',
+      venueAddress: '1',
+      hostName: 'Host',
+      bookedSlots: 1,
+      maxSlots: 8,
+      courtNames: 'Sân 1',
+      status: 'UPCOMING',
+      isBookedByCurrentUser: true,
+      ...partial,
+    })
+    ;(api.get as any).mockImplementation((url: string) => {
+      if (String(url).includes('leaderboards')) {
+        return Promise.resolve({ data: { entries: [], total: 0 } })
+      }
+      return Promise.resolve({
+        data: [
+          row({
+            id: 9,
+            title: 'Ca Xa',
+            effectiveStatus: 'UPCOMING',
+            startTime: '2026-09-22T13:00:00',
+            endTime: '2026-09-22T16:00:00',
+          }),
+          row({
+            id: 8,
+            title: 'Ca Gan',
+            effectiveStatus: 'UPCOMING',
+            startTime: '2026-09-16T13:00:00',
+            endTime: '2026-09-16T16:00:00',
+          }),
+          row({
+            id: 7,
+            title: 'Ca Dang Choi',
+            status: 'ACTIVE',
+            effectiveStatus: 'ACTIVE',
+            startTime: '2026-09-15T13:00:00',
+            endTime: '2026-09-15T18:00:00',
+          }),
+        ],
+      })
+    })
+
+    const Wrapper = createWrapper()
+    render(<SessionListView />, { wrapper: Wrapper })
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ca Dang Choi' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ca Xa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Ca Gan' })).not.toBeInTheDocument()
+  })
+
 })

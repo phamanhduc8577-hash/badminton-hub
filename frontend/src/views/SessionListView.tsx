@@ -76,7 +76,7 @@ export const SessionListView: React.FC = () => {
   const [leaderboardTab, setLeaderboardTab] = useState<'attendance' | 'wins'>('wins')
 
   // Đồng bộ Bảng xếp hạng trực tiếp với trang Leaderboard (/leaderboards/attendance hoặc /leaderboards/wins)
-  const { data: topPlayersData, isLoading: isLoadingTopPlayers } = useQuery<LeaderboardPage>({
+  const { data: topPlayersData, isLoading: isLoadingTopPlayers, isError: topPlayersError } = useQuery<LeaderboardPage>({
     queryKey: ['leaderboards', leaderboardTab, 'preview'],
     queryFn: async () => {
       const res = await api.get(`/leaderboards/${leaderboardTab}`, {
@@ -273,14 +273,21 @@ export const SessionListView: React.FC = () => {
     }
   }, [sessions])
 
-  // Ca đấu kế tiếp mà user đã đăng ký
+  // Ca đã đăng ký gần nhất: đang diễn ra trước, rồi ca sắp tới sớm nhất. Không theo thứ tự API.
   const nextSession = React.useMemo(() => {
     if (!sessions || !user) return null
-    return (
-      sessions.find(
-        (s) => s.isBookedByCurrentUser && (getEffectiveStatus(s) === 'ACTIVE' || getEffectiveStatus(s) === 'UPCOMING')
-      ) || null
-    )
+    const rank = (s: SessionItem) => (getEffectiveSessionStatus(s) === 'ACTIVE' ? 0 : 1)
+    const booked = sessions.filter((s) => {
+      if (!s.isBookedByCurrentUser) return false
+      const st = getEffectiveSessionStatus(s)
+      return st === 'ACTIVE' || st === 'UPCOMING'
+    })
+    booked.sort((a, b) => {
+      const byStatus = rank(a) - rank(b)
+      if (byStatus !== 0) return byStatus
+      return parseServerDateTime(a.startTime).getTime() - parseServerDateTime(b.startTime).getTime()
+    })
+    return booked[0] ?? null
   }, [sessions, user])
 
   return (
@@ -479,17 +486,13 @@ export const SessionListView: React.FC = () => {
               <div key={i} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 h-20" />
             ))}
           </div>
+        ) : topPlayersError ? (
+          <p className="text-center py-6 text-xs font-bold text-slate-500">Không tải được bảng xếp hạng.</p>
+        ) : !topPlayersData?.entries?.length ? (
+          <p className="text-center py-6 text-xs font-bold text-slate-500">Chưa có dữ liệu xếp hạng.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {(topPlayersData?.entries && topPlayersData.entries.length > 0
-              ? topPlayersData.entries.slice(0, 4)
-              : [
-                  { id: 1, rank: 1, fullName: 'Võ Long', eloScore: 1650, sessionsAttended: 18, placementMatches: 0, shieldMatches: 0, avatarUrl: '' },
-                  { id: 2, rank: 2, fullName: 'Phạm Đức', eloScore: 1520, sessionsAttended: 14, placementMatches: 0, shieldMatches: 0, avatarUrl: '' },
-                  { id: 3, rank: 3, fullName: 'Minh Trí', eloScore: 1440, sessionsAttended: 11, placementMatches: 0, shieldMatches: 0, avatarUrl: '' },
-                  { id: 4, rank: 4, fullName: 'Hoàng Nam', eloScore: 1360, sessionsAttended: 9, placementMatches: 0, shieldMatches: 0, avatarUrl: '' },
-                ]
-            ).map((entry, idx) => {
+            {topPlayersData.entries.slice(0, 4).map((entry, idx) => {
               const rank = entry.rank || idx + 1
               const rankDisplay = getPlayerRankDisplay(
                 entry.eloScore ?? 0,
