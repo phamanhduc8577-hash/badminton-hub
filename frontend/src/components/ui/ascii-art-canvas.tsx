@@ -104,6 +104,109 @@ const CHAR_SETS: Record<string, string[]> = {
   hexdump: [' ', '0', '2', '4', '8', 'A', 'C', 'E', 'F'],
 }
 
+const GLYPH_PAD = 2
+
+export function asciiCellInk(
+  srcR: number,
+  srcG: number,
+  srcB: number,
+  contrastFactor: number,
+  brightness: number,
+  invert: boolean,
+  tint: { r: number; g: number; b: number; opacity: number },
+  charCount: number,
+) {
+  let r = contrastFactor * (srcR - 128) + 128 + brightness
+  let g = contrastFactor * (srcG - 128) + 128 + brightness
+  let b = contrastFactor * (srcB - 128) + 128 + brightness
+  r = Math.min(Math.max(r, 0), 255)
+  g = Math.min(Math.max(g, 0), 255)
+  b = Math.min(Math.max(b, 0), 255)
+  const t = tint.opacity
+  r = r * (1 - t) + tint.r * t
+  g = g * (1 - t) + tint.g * t
+  b = b * (1 - t) + tint.b * t
+  let lum = 0.299 * r + 0.587 * g + 0.114 * b
+  if (invert) lum = 255 - lum
+  const normLum = Math.min(Math.max(lum / 255, 0), 1)
+  const charIdx = Math.min(Math.floor(normLum * charCount), Math.max(charCount - 1, 0))
+  return { r, g, b, charIdx, normLum }
+}
+
+type BakedGlyph = { alpha: Uint8ClampedArray; size: number }
+
+/** One fillText per glyph. The hero used to call fillText on every 3px cell. */
+function bakeGlyphs(chars: string[], cellSize: number, fontSize: number, dpr: number): (BakedGlyph | null)[] | null {
+  const css = cellSize + GLYPH_PAD * 2
+  const size = Math.max(1, Math.round(css * dpr))
+  const scale = size / css
+  const baked: (BakedGlyph | null)[] = []
+  for (const ch of chars) {
+    if (!ch || ch === ' ') {
+      baked.push(null)
+      continue
+    }
+    const c = document.createElement('canvas')
+    c.width = size
+    c.height = size
+    const g = c.getContext('2d', { willReadFrequently: true })
+    if (!g) return null
+    g.setTransform(scale, 0, 0, scale, 0, 0)
+    g.font = `900 ${fontSize}px "JetBrains Mono", Menlo, Consolas, monospace`
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillStyle = '#fff'
+    g.fillText(ch, css / 2, css / 2)
+    const px = g.getImageData(0, 0, size, size).data
+    const alpha = new Uint8ClampedArray(size * size)
+    for (let i = 0; i < alpha.length; i++) alpha[i] = px[i * 4 + 3]
+    baked.push({ alpha, size })
+  }
+  return baked
+}
+
+function blitGlyph(
+  buf: Uint8ClampedArray,
+  deviceW: number,
+  deviceH: number,
+  glyph: BakedGlyph,
+  originX: number,
+  originY: number,
+  rr: number,
+  gg: number,
+  bb: number,
+) {
+  const { alpha, size } = glyph
+  for (let gy = 0; gy < size; gy++) {
+    const dy = originY + gy
+    if (dy < 0 || dy >= deviceH) continue
+    const row = gy * size
+    for (let gx = 0; gx < size; gx++) {
+      const a = alpha[row + gx]
+      if (a === 0) continue
+      const dx = originX + gx
+      if (dx < 0 || dx >= deviceW) continue
+      const o = (dy * deviceW + dx) * 4
+      const da = buf[o + 3]
+      if (da === 0 || a === 255) {
+        buf[o] = rr
+        buf[o + 1] = gg
+        buf[o + 2] = bb
+        buf[o + 3] = a
+        continue
+      }
+      const sa = a / 255
+      const ida = da / 255
+      const outA = sa + ida * (1 - sa)
+      buf[o] = (rr * sa + buf[o] * ida * (1 - sa)) / outA
+      buf[o + 1] = (gg * sa + buf[o + 1] * ida * (1 - sa)) / outA
+      buf[o + 2] = (bb * sa + buf[o + 2] * ida * (1 - sa)) / outA
+      buf[o + 3] = outA * 255
+    }
+  }
+}
+
+
 interface AsciiArtCanvasProps {
   imageSrc: string
   fallbackSrc?: string
@@ -170,7 +273,7 @@ export const AsciiArtCanvas: React.FC<AsciiArtCanvasProps> = ({
     canvas.style.width = `${width}px`
     canvas.style.height = `${height}px`
 
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     ctx.scale(dpr, dpr)
@@ -264,6 +367,23 @@ export const AsciiArtCanvas: React.FC<AsciiArtCanvasProps> = ({
 
     const renderMode = opts.renderMode || 'characters'
     const halfCell = cellSize / 2
+    const deviceW = canvas.width
+    const deviceH = canvas.height
+    const baked = renderMode === 'characters' ? bakeGlyphs(charList, cellSize, fontSize, dpr) : null
+    let stampLayer: HTMLCanvasElement | null = null
+    let stampCtx: CanvasRenderingContext2D | null = null
+    let stampImage: ImageData | null = null
+    let stampBuf: Uint8ClampedArray | null = null
+    if (baked && deviceW > 0 && deviceH > 0) {
+      stampLayer = document.createElement('canvas')
+      stampLayer.width = deviceW
+      stampLayer.height = deviceH
+      stampCtx = stampLayer.getContext('2d')
+      if (stampCtx) {
+        stampImage = stampCtx.createImageData(deviceW, deviceH)
+        stampBuf = stampImage.data
+      }
+    }
 
     for (let y = 0; y < height; y += cellSize) {
       for (let x = 0; x < width; x += cellSize) {
@@ -287,57 +407,57 @@ export const AsciiArtCanvas: React.FC<AsciiArtCanvasProps> = ({
 
         if (count === 0) continue
 
-        let r = rSum / count
-        let g = gSum / count
-        let b = bSum / count
-
-        // Step 4: Color Adjustments (Brightness, Contrast, Saturation)
-        r = contrastFactor * (r - 128) + 128 + brightness
-        g = contrastFactor * (g - 128) + 128 + brightness
-        b = contrastFactor * (b - 128) + 128 + brightness
-
-        r = Math.min(Math.max(r, 0), 255)
-        g = Math.min(Math.max(g, 0), 255)
-        b = Math.min(Math.max(b, 0), 255)
-
-        // Tint blend
-        r = r * (1 - tintOpacity) + tintR * tintOpacity
-        g = g * (1 - tintOpacity) + tintG * tintOpacity
-        b = b * (1 - tintOpacity) + tintB * tintOpacity
-
-        // Standard luminance
-        let lum = 0.299 * r + 0.587 * g + 0.114 * b
-        if (invert) lum = 255 - lum
-
-        const normLum = Math.min(Math.max(lum / 255, 0), 1)
-
-        // Render per mode
+        const ink = asciiCellInk(
+          rSum / count,
+          gSum / count,
+          bSum / count,
+          contrastFactor,
+          brightness,
+          invert,
+          { r: tintR, g: tintG, b: tintB, opacity: tintOpacity },
+          charList.length,
+        )
+        const rr = Math.round(ink.r)
+        const gg = Math.round(ink.g)
+        const bb = Math.round(ink.b)
+        const rgb = `rgb(${rr}, ${gg}, ${bb})`
         const cx = x + halfCell
         const cy = y + halfCell
 
         if (renderMode === 'characters') {
-          const charIdx = Math.min(
-            Math.floor(normLum * charList.length),
-            charList.length - 1
-          )
-          const char = charList[charIdx]
-          if (char && char !== ' ') {
-            ctx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
-            ctx.fillText(char, cx, cy)
+          const glyph = baked?.[ink.charIdx]
+          if (glyph && stampBuf) {
+            blitGlyph(
+              stampBuf,
+              deviceW,
+              deviceH,
+              glyph,
+              Math.round((x - GLYPH_PAD) * dpr),
+              Math.round((y - GLYPH_PAD) * dpr),
+              rr,
+              gg,
+              bb,
+            )
+          } else {
+            const char = charList[ink.charIdx]
+            if (char && char !== ' ') {
+              ctx.fillStyle = rgb
+              ctx.fillText(char, cx, cy)
+            }
           }
         } else if (renderMode === 'dots') {
-          const rad = halfCell * normLum
+          const rad = halfCell * ink.normLum
           if (rad > 0.4) {
             ctx.beginPath()
             ctx.arc(cx, cy, rad, 0, Math.PI * 2)
-            ctx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
+            ctx.fillStyle = rgb
             ctx.fill()
           }
         } else if (renderMode === 'mosaic' || renderMode === 'pixel') {
-          ctx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
+          ctx.fillStyle = rgb
           ctx.fillRect(x, y, cellSize, cellSize)
         } else if (renderMode === 'cross') {
-          ctx.strokeStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
+          ctx.strokeStyle = rgb
           ctx.lineWidth = 1
           ctx.beginPath()
           ctx.moveTo(x, cy)
@@ -346,25 +466,27 @@ export const AsciiArtCanvas: React.FC<AsciiArtCanvasProps> = ({
           ctx.lineTo(cx, y + cellSize)
           ctx.stroke()
         } else if (renderMode === 'halfblocks') {
-          ctx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
-          if (normLum > 0.5) {
+          ctx.fillStyle = rgb
+          if (ink.normLum > 0.5) {
             ctx.fillRect(x, y, cellSize, halfCell)
-          } else if (normLum > 0.2) {
+          } else if (ink.normLum > 0.2) {
             ctx.fillRect(x, cy, cellSize, halfCell)
           }
         } else {
-          // fallback characters
-          const charIdx = Math.min(
-            Math.floor(normLum * charList.length),
-            charList.length - 1
-          )
-          const char = charList[charIdx]
+          const char = charList[ink.charIdx]
           if (char && char !== ' ') {
-            ctx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`
+            ctx.fillStyle = rgb
             ctx.fillText(char, cx, cy)
           }
         }
       }
+    }
+    if (stampImage && stampCtx && stampLayer) {
+      stampCtx.putImageData(stampImage, 0, 0)
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(stampLayer, 0, 0)
+      ctx.restore()
     }
     ctx.restore()
 
@@ -405,30 +527,46 @@ export const AsciiArtCanvas: React.FC<AsciiArtCanvasProps> = ({
       ctx.restore()
     }
 
-    // D. Film Grain & Film Dust
+    // D. Film grain and dust. Same density, one buffer instead of a fillRect per speck.
     if ((pfx.filmGrain?.enabled && pfx.filmGrain.intensity > 0) || (pfx.filmDust?.enabled && pfx.filmDust.intensity > 0)) {
-      ctx.save()
-      const grainAlpha = Math.min(((pfx.filmGrain?.intensity || 14) / 100) * 0.12, 0.2)
-      ctx.fillStyle = `rgba(255, 255, 255, ${grainAlpha})`
-      const grainCount = Math.floor((width * height) / 32)
-      for (let i = 0; i < grainCount; i++) {
-        const gx = Math.random() * width
-        const gy = Math.random() * height
-        ctx.fillRect(gx, gy, 1, 1)
-      }
-
-      // Film Dust specs
-      if (pfx.filmDust?.enabled && pfx.filmDust.intensity > 0) {
-        ctx.fillStyle = 'rgba(255, 220, 180, 0.35)'
-        const dustCount = Math.floor(pfx.filmDust.intensity / 4)
-        for (let d = 0; d < dustCount; d++) {
-          const dx = Math.random() * width
-          const dy = Math.random() * height
-          const dlen = 1 + Math.random() * 3
-          ctx.fillRect(dx, dy, dlen, 1)
+      const noise = document.createElement('canvas')
+      noise.width = width
+      noise.height = height
+      const nctx = noise.getContext('2d')
+      if (nctx) {
+        const pixels = nctx.createImageData(width, height)
+        const data = pixels.data
+        if (pfx.filmGrain?.enabled && pfx.filmGrain.intensity > 0) {
+          const grainAlpha = Math.min(((pfx.filmGrain.intensity || 14) / 100) * 0.12, 0.2)
+          const a = Math.round(grainAlpha * 255)
+          const grainCount = Math.floor((width * height) / 32)
+          for (let i = 0; i < grainCount; i++) {
+            const o = (((Math.random() * height) | 0) * width + ((Math.random() * width) | 0)) * 4
+            data[o] = 255
+            data[o + 1] = 255
+            data[o + 2] = 255
+            data[o + 3] = a
+          }
         }
+        if (pfx.filmDust?.enabled && pfx.filmDust.intensity > 0) {
+          const dustCount = Math.floor(pfx.filmDust.intensity / 4)
+          const dustA = Math.round(0.35 * 255)
+          for (let d = 0; d < dustCount; d++) {
+            const dx = (Math.random() * width) | 0
+            const dy = (Math.random() * height) | 0
+            const dlen = 1 + ((Math.random() * 3) | 0)
+            for (let k = 0; k < dlen && dx + k < width; k++) {
+              const o = (dy * width + dx + k) * 4
+              data[o] = 255
+              data[o + 1] = 220
+              data[o + 2] = 180
+              data[o + 3] = dustA
+            }
+          }
+        }
+        nctx.putImageData(pixels, 0, 0)
+        ctx.drawImage(noise, 0, 0, width, height)
       }
-      ctx.restore()
     }
 
     // E. Vignette
