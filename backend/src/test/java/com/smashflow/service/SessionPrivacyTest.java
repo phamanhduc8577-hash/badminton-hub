@@ -110,7 +110,7 @@ class SessionPrivacyTest {
     }
 
     @Test
-    @DisplayName("Nội dung CK: cọc = 'COC SF<id>', thanh toán = 'SF<id>', không chứa SĐT, không còn 'null'")
+    @DisplayName("Nội dung CK: cọc và thanh toán đều bắt đầu bằng SF<id>, không chứa SĐT, không còn 'null'")
     void memoUsesParticipantCode() {
         ArgumentCaptor<String> memo = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<BigDecimal> amount = ArgumentCaptor.forClass(BigDecimal.class);
@@ -119,8 +119,8 @@ class SessionPrivacyTest {
         service.getFinalPaymentQrUrl(12L, owner);
         verify(vietQrService, times(2)).generateQrUrl(amount.capture(), memo.capture());
 
-        assertEquals("COC SF12", memo.getAllValues().get(0));
-        assertEquals("SF12", memo.getAllValues().get(1));
+        assertEquals("SF12 CHU LUOT", memo.getAllValues().get(0));
+        assertEquals("SF12 CHU LUOT", memo.getAllValues().get(1));
         for (String m : memo.getAllValues()) {
             assertFalse(m.contains(owner.getPhone()));
             assertFalse(m.contains("null"));

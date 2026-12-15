@@ -1123,7 +1123,7 @@ export const SessionDetailView: React.FC = () => {
               <div className="flex justify-between gap-2 text-slate-800 items-center">
                 <span className="font-semibold">Nội dung CK:</span>
                 <span className="font-mono font-bold text-slate-950 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs">
-                  COC SF{depositQrData.participant.id}{depositQrData.participant.name ? ` ${depositQrData.participant.name.toUpperCase()}` : ''}
+                  SF{depositQrData.participant.id}{depositQrData.participant.name ? ` ${depositQrData.participant.name.toUpperCase()}` : ''}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed pt-1 border-t border-slate-200/80">

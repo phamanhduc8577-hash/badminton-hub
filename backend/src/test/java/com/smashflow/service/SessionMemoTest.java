@@ -23,7 +23,7 @@ class SessionMemoTest {
     }
 
     @Test
-    @DisplayName("depositMemo: Ghép mã COC SF và tên không dấu")
+    @DisplayName("depositMemo: mã SF đứng đầu, tên không dấu sau mã")
     void testDepositMemoWithParticipant() {
         User user = User.builder().fullName("Nguyễn Hoàng Long").build();
         SessionParticipant participant = SessionParticipant.builder()
@@ -31,7 +31,7 @@ class SessionMemoTest {
                 .user(user)
                 .build();
 
-        assertEquals("COC SF99 NGUYEN HOANG LONG", SessionService.depositMemo(participant));
+        assertEquals("SF99 NGUYEN HOANG LONG", SessionService.depositMemo(participant));
 
         // Khách vãng lai không có User nhưng có guestName
         SessionParticipant guest = SessionParticipant.builder()
@@ -39,14 +39,14 @@ class SessionMemoTest {
                 .guestName("Đỗ Quỳnh Nga")
                 .build();
 
-        assertEquals("COC SF102 DO QUYNH NGA", SessionService.depositMemo(guest));
+        assertEquals("SF102 DO QUYNH NGA", SessionService.depositMemo(guest));
 
         // Trường hợp không có tên thì fallback về mã số
         SessionParticipant noName = SessionParticipant.builder()
                 .id(105L)
                 .build();
 
-        assertEquals("COC SF105", SessionService.depositMemo(noName));
+        assertEquals("SF105", SessionService.depositMemo(noName));
     }
 
     @Test

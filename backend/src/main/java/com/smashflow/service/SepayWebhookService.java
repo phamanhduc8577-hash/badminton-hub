@@ -58,11 +58,8 @@ public class SepayWebhookService {
             "0:0:0:0:0:0:0:1"
     );
 
-    // Regex bắt mã giao dịch
-    // Cọc: "COC SF123", "COCSF123", "COC-SF123", "SF123 COC"
-    private static final Pattern DEPOSIT_PATTERN = Pattern.compile("(?i)(?:COC\\s*SF|SF\\s*COC|COC)\\s*-?\\s*(\\d+)");
-    // Thanh toán tiền sân: "SF123", "SF 123", "SF-123", hỗ trợ cả "DV123"
-    private static final Pattern PAYMENT_PATTERN = Pattern.compile("(?i)(?:SF|DV|CR)\\s*-?\\s*(\\d+)");
+    // Mã người chơi là SF + id. Chữ COC không phân loại: app ngân hàng thường cắt còn "SF101".
+    private static final Pattern PARTICIPANT_CODE = Pattern.compile("(?i)(?<![A-Z0-9])SF\\s*-?\\s*(\\d+)");
 
     /**
      * Xác thực Header Authorization theo chuẩn SePay:
@@ -189,9 +186,9 @@ public class SepayWebhookService {
                 payload.getCode() != null ? payload.getCode() : "",
                 payload.getDescription() != null ? payload.getDescription() : "").trim();
 
-        ParsedPaymentInfo match = parsePaymentInfo(combinedText);
+        Long participantId = parseParticipantId(combinedText);
 
-        if (match == null || match.participantId == null) {
+        if (participantId == null) {
             event.setErrorMessage("Nội dung không chứa mã nhận diện SF<id> hợp lệ: " + combinedText);
             eventRepository.save(event);
             return SepayWebhookResponse.builder()
@@ -201,10 +198,7 @@ public class SepayWebhookService {
                     .build();
         }
 
-        Long participantId = match.participantId;
-        boolean isDeposit = match.isDeposit;
         event.setMatchedParticipantId(participantId);
-        event.setMatchedType(isDeposit ? "DEPOSIT" : "FINAL_PAYMENT");
 
         // 4. Tra cứu SessionParticipant trong CSDL có khóa dòng ghi
         var optParticipant = participantRepository.findByIdForUpdate(participantId);
@@ -220,6 +214,15 @@ public class SepayWebhookService {
         }
 
         SessionParticipant participant = optParticipant.get();
+
+        BigDecimal requiredDeposit = participant.getDepositAmount() != null
+                ? participant.getDepositAmount()
+                : (participant.getSession() != null && participant.getSession().getDepositAmount() != null
+                    ? participant.getSession().getDepositAmount() : BigDecimal.ZERO);
+        // Cọc đang chờ: giao dịch này chỉ ghi đã cọc, kể cả khi số tiền đủ cả giá ca.
+        boolean isDeposit = participant.getDepositStatus() == DepositStatus.PENDING
+                && requiredDeposit.compareTo(BigDecimal.ZERO) > 0;
+        event.setMatchedType(isDeposit ? "DEPOSIT" : "FINAL_PAYMENT");
 
         // 5. Kiểm tra ca đánh có bị hủy hay không
         if (participant.getSession() != null && participant.getSession().getStatus() == SessionStatus.CANCELLED) {
@@ -256,11 +259,7 @@ public class SepayWebhookService {
                         .build();
             }
 
-            BigDecimal requiredDeposit = participant.getDepositAmount() != null
-                    ? participant.getDepositAmount()
-                    : (participant.getSession() != null ? participant.getSession().getDepositAmount() : BigDecimal.ZERO);
-
-            if (requiredDeposit != null && transferAmount.compareTo(requiredDeposit) < 0) {
+            if (transferAmount.compareTo(requiredDeposit) < 0) {
                 log.warn("Deposit underpaid for participant id={}: expected={}, actual={}", participantId, requiredDeposit, transferAmount);
                 event.setErrorMessage(String.format("Số tiền chuyển (%s) nhỏ hơn tiền cọc yêu cầu (%s)", transferAmount, requiredDeposit));
                 eventRepository.save(event);
@@ -363,7 +362,7 @@ public class SepayWebhookService {
                         .build();
             }
 
-            // Đủ tiền -> Đánh dấu đã thanh toán
+            // Đủ tiền sân. Không đụng cọc và không điểm danh.
             participant.setPaymentStatus(PaymentStatus.PAID);
             participant.setPaymentMethod(PaymentMethod.VIETQR);
             participant.setPaidAt(LocalDateTime.now());
@@ -425,6 +424,16 @@ public class SepayWebhookService {
             if (!isHost && !isOwner) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền đối soát lượt thanh toán của người khác!");
             }
+        }
+
+        if (participant.getPaymentStatus() == PaymentStatus.PAID
+                && participant.getDepositStatus() != DepositStatus.PENDING) {
+            return SepayWebhookResponse.builder()
+                    .success(true)
+                    .matched(true)
+                    .participantId(participantId)
+                    .message("Lượt thanh toán đã hoàn tất")
+                    .build();
         }
 
         try {
@@ -512,34 +521,20 @@ public class SepayWebhookService {
         return eventRepository.findTop50ByOrderByCreatedAtDesc();
     }
 
-    /**
-     * Bóc tách thông tin mã SF và loại thanh toán từ chuỗi nội dung chuyển khoản
-     */
-    private ParsedPaymentInfo parsePaymentInfo(String text) {
+    /** Lấy id người chơi. Chỉ nhận SF kèm số, không dùng chữ COC. */
+    private Long parseParticipantId(String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
-
-        // 1. Kiểm tra pattern cọc trước ("COC SF123", "COCSF123")
-        Matcher depositMatcher = DEPOSIT_PATTERN.matcher(text);
-        if (depositMatcher.find()) {
-            try {
-                Long id = Long.parseLong(depositMatcher.group(1));
-                return new ParsedPaymentInfo(id, true);
-            } catch (NumberFormatException ignored) {}
+        Matcher matcher = PARTICIPANT_CODE.matcher(text);
+        if (!matcher.find()) {
+            return null;
         }
-
-        // 2. Kiểm tra pattern thanh toán tiền sân ("SF123", "DV123")
-        Matcher paymentMatcher = PAYMENT_PATTERN.matcher(text);
-        if (paymentMatcher.find()) {
-            try {
-                Long id = Long.parseLong(paymentMatcher.group(1));
-                boolean hasCoc = text.toUpperCase().contains("COC");
-                return new ParsedPaymentInfo(id, hasCoc);
-            } catch (NumberFormatException ignored) {}
+        try {
+            return Long.parseLong(matcher.group(1));
+        } catch (NumberFormatException ignored) {
+            return null;
         }
-
-        return null;
     }
 
     private String maskAccountNumber(String acc) {
@@ -565,15 +560,5 @@ public class SepayWebhookService {
         return p.getUser() != null && p.getUser().getPhone() != null && !p.getUser().getPhone().isBlank()
                 ? p.getUser().getPhone()
                 : (p.getGuestPhone() != null && !p.getGuestPhone().isBlank() ? p.getGuestPhone() : "N/A");
-    }
-
-    private static class ParsedPaymentInfo {
-        Long participantId;
-        boolean isDeposit;
-
-        ParsedPaymentInfo(Long participantId, boolean isDeposit) {
-            this.participantId = participantId;
-            this.isDeposit = isDeposit;
-        }
     }
 }

@@ -430,6 +430,175 @@ class SepayWebhookServiceTest {
             assertEquals(DepositStatus.PENDING, participant.getDepositStatus());
             verify(telegramService).sendNotification(contains("Nhận tiền cọc ca đã hủy"));
         }
+
+        @Test
+        @DisplayName("Ngân hàng cắt mất COC, còn SF101 đúng 20k: chỉ duyệt cọc, không gạch tiền sân, không điểm danh")
+        void bankStripsCocStillConfirmsDepositOnly() {
+            Long participantId = 101L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .isGuest(true)
+                    .guestName("Khách Lần Đầu")
+                    .depositAmount(new BigDecimal("20000"))
+                    .depositStatus(DepositStatus.PENDING)
+                    .finalFee(new BigDecimal("80000"))
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .checkinStatus(CheckinStatus.PENDING)
+                    .build();
+
+            when(eventRepository.existsBySepayTransactionId(8901L)).thenReturn(false);
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8901L)
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("20000"))
+                    .content("SF101")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertTrue(res.isSuccess());
+            assertTrue(res.isMatched());
+            assertEquals("DEPOSIT", res.getPaymentType());
+            assertEquals(DepositStatus.PAID, participant.getDepositStatus());
+            assertEquals(PaymentStatus.UNPAID, participant.getPaymentStatus());
+            assertEquals(CheckinStatus.PENDING, participant.getCheckinStatus());
+            assertNull(participant.getPaidAt());
+            assertNull(participant.getCheckinAt());
+        }
+
+        @Test
+        @DisplayName("Cọc 20k giá ca 80k nhưng chuyển 10k: thiếu cọc, không so với cả bill")
+        void shortDepositIsNotJudgedAgainstFullFee() {
+            Long participantId = 101L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .depositAmount(new BigDecimal("20000"))
+                    .depositStatus(DepositStatus.PENDING)
+                    .finalFee(new BigDecimal("80000"))
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .checkinStatus(CheckinStatus.PENDING)
+                    .build();
+
+            when(eventRepository.existsBySepayTransactionId(8904L)).thenReturn(false);
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8904L)
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("10000"))
+                    .content("SF101")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload);
+
+            assertFalse(res.isSuccess());
+            assertEquals("Transfer amount is less than required deposit", res.getMessage());
+            assertEquals(DepositStatus.PENDING, participant.getDepositStatus());
+            assertEquals(PaymentStatus.UNPAID, participant.getPaymentStatus());
+            assertEquals(CheckinStatus.PENDING, participant.getCheckinStatus());
+        }
+
+        @Test
+        @DisplayName("Đã cọc, chuyển phần còn lại tại sân: gạch tiền sân, không điểm danh")
+        void remainingAtCourtSettlesBillWithoutCheckin() {
+            Long participantId = 101L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .depositAmount(new BigDecimal("20000"))
+                    .depositStatus(DepositStatus.PAID)
+                    .finalFee(new BigDecimal("80000"))
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .checkinStatus(CheckinStatus.PENDING)
+                    .build();
+
+            when(eventRepository.existsBySepayTransactionId(8902L)).thenReturn(false);
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8902L)
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("60000"))
+                    .content("SF101")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertTrue(res.isSuccess());
+            assertEquals("FINAL_PAYMENT", res.getPaymentType());
+            assertEquals(PaymentStatus.PAID, participant.getPaymentStatus());
+            assertEquals(DepositStatus.PAID, participant.getDepositStatus());
+            assertEquals(CheckinStatus.PENDING, participant.getCheckinStatus());
+            assertNull(participant.getCheckinAt());
+        }
+
+        @Test
+        @DisplayName("Từ lần 2 không cọc, chuyển đủ tiền sân trước giờ đánh: đã thanh toán, chưa điểm danh")
+        void returningPlayerFullPrepaySettlesBillWithoutCheckin() {
+            Long participantId = 202L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .depositAmount(BigDecimal.ZERO)
+                    .depositStatus(DepositStatus.NONE)
+                    .finalFee(new BigDecimal("70000"))
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .checkinStatus(CheckinStatus.PENDING)
+                    .build();
+
+            when(eventRepository.existsBySepayTransactionId(8903L)).thenReturn(false);
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8903L)
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("70000"))
+                    .content("SF202")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertTrue(res.isSuccess());
+            assertEquals("FINAL_PAYMENT", res.getPaymentType());
+            assertEquals(PaymentStatus.PAID, participant.getPaymentStatus());
+            assertEquals(DepositStatus.NONE, participant.getDepositStatus());
+            assertEquals(CheckinStatus.PENDING, participant.getCheckinStatus());
+            assertNull(participant.getCheckinAt());
+        }
+
+        @Test
+        @DisplayName("Lần đầu chuyển đủ cả giá ca khi cọc còn chờ: chỉ duyệt cọc, không gạch tiền sân, không điểm danh")
+        void firstVisitFullFeeWhileDepositPendingMarksDepositOnly() {
+            Long participantId = 101L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .depositAmount(new BigDecimal("20000"))
+                    .depositStatus(DepositStatus.PENDING)
+                    .finalFee(new BigDecimal("80000"))
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .checkinStatus(CheckinStatus.PENDING)
+                    .build();
+
+            when(eventRepository.existsBySepayTransactionId(8905L)).thenReturn(false);
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8905L)
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("80000"))
+                    .content("SF101")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertTrue(res.isSuccess());
+            assertEquals("DEPOSIT", res.getPaymentType());
+            assertEquals(DepositStatus.PAID, participant.getDepositStatus());
+            assertEquals(PaymentStatus.UNPAID, participant.getPaymentStatus());
+            assertEquals(CheckinStatus.PENDING, participant.getCheckinStatus());
+            assertNull(participant.getPaidAt());
+            assertNull(participant.getCheckinAt());
+        }
     }
 
     @Nested

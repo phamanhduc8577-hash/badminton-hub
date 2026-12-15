@@ -626,13 +626,15 @@ public class SessionService {
     }
 
     public static String depositMemo(Long participantId) {
-        return "COC " + paymentCode(participantId);
+        return paymentCode(participantId);
     }
 
     public static String depositMemo(SessionParticipant participant) {
-        if (participant == null) return "COC SF";
+        if (participant == null) return "SF";
         String cleanName = sanitizeNameForMemo(getParticipantName(participant));
-        return cleanName.isEmpty() ? depositMemo(participant.getId()) : "COC " + paymentCode(participant.getId()) + " " + cleanName;
+        return cleanName.isEmpty()
+                ? depositMemo(participant.getId())
+                : paymentCode(participant.getId()) + " " + cleanName;
     }
 
     public static String finalPaymentMemo(Long participantId) {
