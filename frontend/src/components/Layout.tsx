@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Calendar,
   Trophy,
@@ -25,6 +25,7 @@ export const Layout: React.FC = () => {
   const { user, token, setAuth, logout } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const [showProfileModal, setShowProfileModal] = useState(false)
 
   // Auto-sync fresh profile on app load if token exists
@@ -40,6 +41,35 @@ export const Layout: React.FC = () => {
         .catch(() => {})
     }
   }, [token])
+
+  // Tải sẵn JS + dữ liệu BXH/thành viên ngay khi đã đăng nhập.
+  // size 30 và page 0 khớp trang mặc định của LeaderboardView.
+  useEffect(() => {
+    if (!token) return
+    void import('../views/LeaderboardView').catch(() => {})
+    void import('../views/MemberListView').catch(() => {})
+    const userId = user?.id ?? 'anon'
+    void queryClient
+      .prefetchQuery({
+        queryKey: ['leaderboards', 'attendance', 0, userId],
+        queryFn: async () => {
+          const res = await api.get('/leaderboards/attendance', {
+            params: { page: 0, size: 30 },
+          })
+          return res.data
+        },
+      })
+      .catch(() => {})
+    void queryClient
+      .prefetchQuery({
+        queryKey: ['members'],
+        queryFn: async () => {
+          const res = await api.get('/members')
+          return res.data
+        },
+      })
+      .catch(() => {})
+  }, [token, user?.id, queryClient])
 
   // Lấy danh sách quà để hiện badge thông báo trên tab Đổi thưởng
   const { data: loyaltyRewards } = useQuery<LoyaltyReward[]>({

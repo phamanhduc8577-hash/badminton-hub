@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -110,5 +110,32 @@ describe('Layout - Mobile Navigation & Profile Behavior', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Đăng xuất' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận đăng xuất' }))
     expect(useAuthStore.getState().user).toBeNull()
+  })
+
+  it('prefetches the first leaderboard page and the member list once logged in', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const prefetchQuery = vi.spyOn(queryClient, 'prefetchQuery').mockResolvedValue(undefined as never)
+    useAuthStore.getState().setAuth(
+      { id: 5, fullName: 'Nguyễn Văn Member', phone: '0912345678', role: 'MEMBER', gender: 'MALE', membershipType: 'CASUAL' } as any,
+      'fake-token'
+    )
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Layout />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    await waitFor(() => {
+      const keys = prefetchQuery.mock.calls.map((call) => call[0].queryKey)
+      expect(keys).toEqual(expect.arrayContaining([
+        ['leaderboards', 'attendance', 0, 5],
+        ['members'],
+      ]))
+    })
   })
 })
