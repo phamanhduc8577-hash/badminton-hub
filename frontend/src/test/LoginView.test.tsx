@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import React from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -86,5 +86,29 @@ describe('LoginView - Auth & Redirect Flow', () => {
     expect(screen.getByRole('heading', { name: 'Khôi phục mật khẩu' })).toBeInTheDocument()
     fireEvent.click(screen.getByText(/Quay lại/i))
     expect(screen.getByRole('heading', { name: 'Đăng nhập hệ thống' })).toBeInTheDocument()
+  })
+
+  it('keeps the blurred hero up until the sharp photo has decoded', async () => {
+    HTMLImageElement.prototype.decode = () => Promise.resolve()
+    const Wrapper = createWrapper()
+    render(<LoginView />, { wrapper: Wrapper })
+
+    const card = screen.getByTitle(/Bấm vào ảnh để chuyển đổi/i)
+    const photo = card.querySelector('img[alt="CLB Làng Địa Ngục"]') as HTMLImageElement
+    const mosaic = card.querySelector('canvas')?.parentElement
+
+    expect(photo.className).toContain('opacity-0')
+    expect(mosaic).toBeTruthy()
+
+    fireEvent.click(card)
+    expect(photo.className).toContain('opacity-0')
+
+    fireEvent.load(photo)
+    await waitFor(() => expect(photo.className).toContain('opacity-100'))
+    expect(mosaic?.isConnected).toBe(true)
+
+    fireEvent.click(card)
+    expect(photo.className).toContain('opacity-0')
+    expect(card.querySelector('canvas')).toBeTruthy()
   })
 })

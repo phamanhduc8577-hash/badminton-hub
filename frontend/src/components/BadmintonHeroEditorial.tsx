@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { DuckMascot } from './DuckMascot'
 import { AsciiArtCanvas, AsciiArtOptions } from './ui/ascii-art-canvas'
 
@@ -49,8 +49,19 @@ const MOSSAIC_RECIPE_OPTIONS: AsciiArtOptions = {
 
 export const BadmintonHeroEditorial: React.FC = () => {
   const [showOriginal, setShowOriginal] = useState(false)
+  const [photoReady, setPhotoReady] = useState(false)
   const imageSource = '/anhduck-hero.jpg'
   const fallbackSource = '/badminton-bg-new.jpg'
+  const revealPhoto = showOriginal && photoReady
+  const decoding = useRef(false)
+
+  const markPhotoReady = useCallback((el: HTMLImageElement) => {
+    if (decoding.current) return
+    decoding.current = true
+    const done = () => setPhotoReady(true)
+    if (typeof el.decode === 'function') el.decode().then(done).catch(done)
+    else done()
+  }, [])
 
   return (
     <div
@@ -58,31 +69,37 @@ export const BadmintonHeroEditorial: React.FC = () => {
       className="relative w-full rounded-3xl overflow-hidden bg-slate-950 border border-white/10 shadow-2xl min-h-[460px] sm:min-h-[540px] flex flex-col justify-between p-6 sm:p-8 select-none cursor-pointer transition-transform active:scale-[0.99] group"
       title="Bấm vào ảnh để chuyển đổi giữa Ảnh gốc và ASCII Mossaic"
     >
-      {/* Background Visual Layer */}
       <div className="absolute inset-0 pointer-events-none">
-        {showOriginal ? (
-          <img
-            src={imageSource}
-            onError={(e) => {
-              ;(e.target as HTMLImageElement).src = fallbackSource
-            }}
-            alt="CLB Làng Địa Ngục"
-            className="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.08] transition-opacity duration-300"
-          />
-        ) : (
-          <AsciiArtCanvas
-            imageSrc={imageSource}
-            fallbackSrc={fallbackSource}
-            options={MOSSAIC_RECIPE_OPTIONS}
-            className="w-full h-full"
-          />
-        )}
+        <AsciiArtCanvas
+          imageSrc={imageSource}
+          fallbackSrc={fallbackSource}
+          options={MOSSAIC_RECIPE_OPTIONS}
+          className="w-full h-full"
+        />
+        <img
+          ref={(el) => {
+            if (el && el.naturalWidth > 0) markPhotoReady(el)
+          }}
+          src={imageSource}
+          alt="CLB Làng Địa Ngục"
+          decoding="async"
+          fetchPriority="high"
+          onLoad={(e) => markPhotoReady(e.currentTarget)}
+          onError={(e) => {
+            const el = e.currentTarget
+            if (!el.src.endsWith('badminton-bg-new.jpg')) {
+              decoding.current = false
+              el.src = fallbackSource
+            }
+          }}
+          className={`absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.08] transition-opacity duration-200 ${
+            revealPhoto ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
 
-        {/* Minimal luxury vignette overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/40 pointer-events-none" />
       </div>
 
-      {/* Top Bar: Minimal Luxury Header */}
       <div className="relative z-10 flex items-center justify-between gap-3 pointer-events-none">
         <div className="flex items-center gap-3">
           <DuckMascot size={36} rounded="xl" className="border border-white/20 shadow-lg" />
