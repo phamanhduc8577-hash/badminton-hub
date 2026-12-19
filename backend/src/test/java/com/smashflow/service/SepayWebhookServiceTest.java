@@ -111,7 +111,8 @@ class SepayWebhookServiceTest {
         @Test
         @DisplayName("Chống trùng lặp: Giao dịch đã tồn tại ID thì trả về thành công ngay, không trừ/cộng lại")
         void idempotentDuplicateTransaction() {
-            when(eventRepository.existsBySepayTransactionId(99999L)).thenReturn(true);
+            when(eventRepository.findBySepayTransactionId(99999L)).thenReturn(Optional.of(
+                    SepayWebhookEvent.builder().sepayTransactionId(99999L).matched(true).matchedParticipantId(101L).build()));
 
             SepayWebhookPayload payload = SepayWebhookPayload.builder()
                     .id(99999L)
@@ -124,6 +125,26 @@ class SepayWebhookServiceTest {
 
             assertTrue(res.isSuccess());
             assertTrue(res.isMatched());
+            verify(participantRepository, never()).findByIdForUpdate(any());
+        }
+
+        @Test
+        @DisplayName("Giao dịch cũ chưa khớp thì lần gửi lại không được báo matched")
+        void idempotentUnmatchedTransactionStaysUnmatched() {
+            when(eventRepository.findBySepayTransactionId(99998L)).thenReturn(Optional.of(
+                    SepayWebhookEvent.builder().sepayTransactionId(99998L).matched(false).matchedParticipantId(101L).build()));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(99998L)
+                    .content("SF101")
+                    .transferAmount(new BigDecimal("10000"))
+                    .transferType("in")
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertFalse(res.isSuccess());
+            assertFalse(res.isMatched());
             verify(participantRepository, never()).findByIdForUpdate(any());
         }
 
@@ -360,6 +381,37 @@ class SepayWebhookServiceTest {
             assertTrue(res.isSuccess());
             assertFalse(res.isMatched());
             verify(participantRepository, never()).findByIdForUpdate(any());
+        }
+
+        @Test
+        @DisplayName("SF12 không được khớp thành SF1")
+        void sf12DoesNotMatchParticipantOne() {
+            Long participantId = 12L;
+            SessionParticipant participant = SessionParticipant.builder()
+                    .id(participantId)
+                    .isGuest(false)
+                    .user(User.builder().id(7L).fullName("Nguoi 12").build())
+                    .finalFee(new BigDecimal("50000"))
+                    .depositAmount(BigDecimal.ZERO)
+                    .paymentStatus(PaymentStatus.UNPAID)
+                    .build();
+
+            when(eventRepository.findBySepayTransactionId(8912L)).thenReturn(Optional.empty());
+            when(participantRepository.findByIdForUpdate(participantId)).thenReturn(Optional.of(participant));
+
+            SepayWebhookPayload payload = SepayWebhookPayload.builder()
+                    .id(8912L)
+                    .content("SF12")
+                    .transferType("in")
+                    .transferAmount(new BigDecimal("50000"))
+                    .build();
+
+            SepayWebhookResponse res = service.processWebhook(payload, "{}");
+
+            assertTrue(res.isMatched());
+            assertEquals(12L, res.getParticipantId());
+            verify(participantRepository).findByIdForUpdate(12L);
+            verify(participantRepository, never()).findByIdForUpdate(1L);
         }
 
         @Test

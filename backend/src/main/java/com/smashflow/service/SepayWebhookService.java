@@ -128,14 +128,21 @@ public class SepayWebhookService {
 
         Long transId = payload.getId();
 
-        // 1. Chống ghi trùng (Idempotency) nếu có ID giao dịch
-        if (transId != null && eventRepository.existsBySepayTransactionId(transId)) {
-            log.info("SePay Webhook: Giao dịch #{} đã được ghi nhận trước đó, bỏ qua để chống trùng lặp", transId);
-            return SepayWebhookResponse.builder()
-                    .success(true)
-                    .matched(true)
-                    .message("Giao dịch đã được xử lý trước đó (Idempotency)")
-                    .build();
+        // 1. Chống ghi trùng. Giao dịch cũ chưa khớp thì không được báo matched.
+        if (transId != null) {
+            var existing = eventRepository.findBySepayTransactionId(transId);
+            if (existing.isPresent()) {
+                boolean matched = Boolean.TRUE.equals(existing.get().getMatched());
+                log.info("SePay Webhook: Giao dịch #{} đã được ghi nhận trước đó, bỏ qua để chống trùng lặp", transId);
+                return SepayWebhookResponse.builder()
+                        .success(matched)
+                        .matched(matched)
+                        .participantId(existing.get().getMatchedParticipantId())
+                        .message(matched
+                                ? "Giao dịch đã được xử lý trước đó (Idempotency)"
+                                : "Giao dịch đã được ghi nhận nhưng chưa khớp thanh toán")
+                        .build();
+            }
         }
 
         // Tạo bản ghi log sự kiện
@@ -476,7 +483,7 @@ public class SepayWebhookService {
                 String content = t.path("transaction_content").asText("");
                 BigDecimal amountIn = new BigDecimal(t.path("amount_in").asText("0"));
 
-                if (amountIn.compareTo(BigDecimal.ZERO) > 0 && content.toUpperCase().contains(targetCode.toUpperCase())) {
+                if (amountIn.compareTo(BigDecimal.ZERO) > 0 && participantId.equals(parseParticipantId(content))) {
                     SepayWebhookPayload payload = SepayWebhookPayload.builder()
                             .id(t.path("id").asLong())
                             .gateway(t.path("bank_brand_name").asText())
