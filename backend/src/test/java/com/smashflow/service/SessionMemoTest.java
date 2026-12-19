@@ -18,8 +18,8 @@ class SessionMemoTest {
         assertEquals("HOANG ANH", SessionService.sanitizeNameForMemo("Hoàng   Ánh  "));
         assertEquals("", SessionService.sanitizeNameForMemo(null));
         assertEquals("", SessionService.sanitizeNameForMemo("   "));
-        // Ký tự đặc biệt bị loại bỏ, khoảng trắng kép gom thành đơn
-        assertEquals("PHAM ANH DUC", SessionService.sanitizeNameForMemo("Phạm Anh Đức (VIP)"));
+        // Ký tự đặc biệt bị loại bỏ, chữ cái trong ngoặc vẫn giữ, khoảng trắng kép gom thành đơn
+        assertEquals("PHAM ANH DUC VIP", SessionService.sanitizeNameForMemo("Phạm Anh Đức (VIP)"));
     }
 
     @Test

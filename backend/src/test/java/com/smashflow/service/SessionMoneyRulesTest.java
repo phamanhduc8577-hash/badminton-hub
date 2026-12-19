@@ -241,10 +241,10 @@ class SessionMoneyRulesTest {
         p.setDepositAmount(new BigDecimal("20000"));
         p.setDepositStatus(DepositStatus.PENDING);
         service.getFinalPaymentQrUrl(1L, host);
-        verify(vietQrService).generateQrUrl(argThat(a -> a.compareTo(new BigDecimal("60000")) == 0), eq("SF1"));
+        verify(vietQrService).generateQrUrl(argThat(a -> a.compareTo(new BigDecimal("60000")) == 0), eq("SF1 THANH VIEN"));
 
         p.setDepositStatus(DepositStatus.PAID);
         service.getFinalPaymentQrUrl(1L, host);
-        verify(vietQrService).generateQrUrl(argThat(a -> a.compareTo(new BigDecimal("40000")) == 0), eq("SF1"));
+        verify(vietQrService).generateQrUrl(argThat(a -> a.compareTo(new BigDecimal("40000")) == 0), eq("SF1 THANH VIEN"));
     }
 }
