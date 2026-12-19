@@ -2,10 +2,10 @@ package com.smashflow.service;
 
 import com.smashflow.dto.AuthResponse;
 import com.smashflow.dto.ForgotPasswordRequest;
+import com.smashflow.dto.ForgotPasswordResponse;
 import com.smashflow.dto.LoginRequest;
 import com.smashflow.dto.ResetPasswordRequest;
 import com.smashflow.dto.UpdateProfileRequest;
-import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import com.smashflow.model.Role;
 import com.smashflow.model.User;
@@ -33,7 +33,9 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -207,9 +209,10 @@ class AuthSecurityTest {
     @DisplayName("Quên mật khẩu: KHÔNG đổi mật khẩu cũ, sinh mã OTP 6 số ngẫu nhiên băm BCrypt và gửi qua Telegram")
     void requestForgotPasswordKeepsOldPasswordAndSetsHashedOtp() {
         ForgotPasswordRequest req = new ForgotPasswordRequest("0900000009");
-        String message = authService.requestForgotPassword(req);
+        ForgotPasswordResponse res = authService.requestForgotPassword(req.getPhone());
 
-        assertTrue(message.contains("mã xác thực OTP"));
+        assertEquals(AuthService.FORGOT_PASSWORD_GENERIC_MESSAGE, res.getMessage());
+        assertNull(res.getFullName());
         assertEquals("HASH_OLD", user.getPassword(), "Mật khẩu cũ của nạn nhân PHẢI được giữ nguyên 100%");
         assertNotNull(user.getPasswordResetOtp(), "Mã OTP phải được lưu dưới dạng băm");
         assertTrue(user.getPasswordResetOtp().startsWith("HASH_"));
@@ -217,6 +220,19 @@ class AuthSecurityTest {
         assertTrue(user.getPasswordResetOtpExpiry().isAfter(LocalDateTime.now().plusMinutes(14)));
         assertEquals(0, user.getFailedPasswordResetOtpAttempts());
         verify(telegramNotificationService).notifyForgotPasswordRequest(eq(user.getFullName()), eq(user.getPhone()), anyString(), anyInt(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Quên mật khẩu: SĐT chưa đăng ký vẫn trả cùng thông báo chung, không gửi Telegram")
+    void requestForgotPasswordUnknownPhoneReturnsGenericMessage() {
+        when(userRepository.findByPhone("0911111111")).thenReturn(Optional.empty());
+
+        ForgotPasswordResponse res = authService.requestForgotPassword("0911111111");
+
+        assertEquals(AuthService.FORGOT_PASSWORD_GENERIC_MESSAGE, res.getMessage());
+        assertNull(res.getFullName());
+        verify(userRepository, never()).save(any());
+        verify(telegramNotificationService, never()).notifyForgotPasswordRequest(any(), any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -260,8 +276,8 @@ class AuthSecurityTest {
                 .newPassword("mat-khau-moi")
                 .build();
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
-        assertTrue(ex.getReason().contains("Mã xác thực OTP không chính xác"));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getMessage().contains("Mã OTP không chính xác"));
         assertEquals(1, user.getFailedPasswordResetOtpAttempts());
         assertEquals("HASH_OLD", user.getPassword(), "Mật khẩu không được đổi khi nhập sai OTP");
     }
@@ -281,8 +297,8 @@ class AuthSecurityTest {
                 .newPassword("mat-khau-moi")
                 .build();
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
-        assertTrue(ex.getReason().contains("đã bị hủy do nhập sai quá 5 lần"));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getMessage().contains("đã bị hủy do nhập sai quá 5 lần"));
         assertNull(user.getPasswordResetOtp(), "Mã OTP phải bị xóa ngay khi vượt quá 5 lần sai");
         assertNull(user.getPasswordResetOtpExpiry());
     }
@@ -300,8 +316,8 @@ class AuthSecurityTest {
                 .newPassword("mat-khau-moi")
                 .build();
 
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
-        assertTrue(ex.getReason().contains("hết hạn"));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.resetPassword(req));
+        assertTrue(ex.getMessage().contains("hết hạn"));
         assertNull(user.getPasswordResetOtp());
     }
 }

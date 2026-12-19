@@ -24,12 +24,18 @@ public class AuthService {
     private final com.smashflow.security.LoginAttemptService loginAttemptService;
 
     public static final String LOGIN_LOCKED_MESSAGE = "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút!";
+    static final String FORGOT_PASSWORD_GENERIC_MESSAGE =
+            "Nếu số điện thoại đã đăng ký, mã OTP sẽ được gửi đến Host qua Telegram. Vui lòng liên hệ Host để nhận mã.";
 
     @Transactional
     public com.smashflow.dto.ForgotPasswordResponse requestForgotPassword(String rawPhone) {
         String cleanPhone = rawPhone != null ? rawPhone.trim() : "";
-        User user = userRepository.findByPhone(cleanPhone)
-                .orElseThrow(() -> new RuntimeException("Số điện thoại này chưa được đăng ký trong hệ thống SmashFlow!"));
+        User user = userRepository.findByPhone(cleanPhone).orElse(null);
+        if (user == null) {
+            return com.smashflow.dto.ForgotPasswordResponse.builder()
+                    .message(FORGOT_PASSWORD_GENERIC_MESSAGE)
+                    .build();
+        }
 
         java.time.LocalDate today = java.time.LocalDate.now();
         int currentDailyCount = 0;
@@ -61,10 +67,7 @@ public class AuthService {
         } catch (Exception ignored) {}
 
         return com.smashflow.dto.ForgotPasswordResponse.builder()
-                .message("Mã xác thực OTP (Lần " + newDailyCount + "/" + maxResetLimit + " hôm nay) đã được gửi đến Host qua Telegram! Vui lòng liên hệ Host để nhận mã OTP và nhập vào bước tiếp theo để đặt mật khẩu mới.")
-                .fullName(user.getFullName())
-                .resetCountToday(newDailyCount)
-                .maxResetPerDay(maxResetLimit)
+                .message(FORGOT_PASSWORD_GENERIC_MESSAGE)
                 .build();
     }
 
@@ -101,9 +104,17 @@ public class AuthService {
 
         String inputOtp = request.getOtp() != null ? request.getOtp().trim() : "";
         if (!passwordEncoder.matches(inputOtp, user.getPasswordResetOtp())) {
-            user.setFailedPasswordResetOtpAttempts(failedAttempts + 1);
+            int nextFailedAttempts = failedAttempts + 1;
+            user.setFailedPasswordResetOtpAttempts(nextFailedAttempts);
+            if (nextFailedAttempts >= 5) {
+                user.setPasswordResetOtp(null);
+                user.setPasswordResetOtpExpiry(null);
+                user.setFailedPasswordResetOtpAttempts(0);
+                userRepository.save(user);
+                throw new RuntimeException("Mã OTP đã bị hủy do nhập sai quá 5 lần! Vui lòng bấm Quên mật khẩu để lấy mã mới.");
+            }
             userRepository.save(user);
-            int remaining = 5 - (failedAttempts + 1);
+            int remaining = 5 - nextFailedAttempts;
             throw new RuntimeException("Mã OTP không chính xác! Bạn còn " + remaining + " lần thử.");
         }
 
