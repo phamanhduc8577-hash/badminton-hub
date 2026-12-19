@@ -9,6 +9,7 @@ const SUPABASE_ANON_KEY =
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1cmx6bG5hZXhseW9scGxld3FoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2MjQ5ODcsImV4cCI6MjEwNDIwMDk4N30.IlKzIt2Thiq6VC_Mxn3KfEGSMPR8ieyMPk_peXPywQE'
 const BUCKET = 'Avatars'
+const PHONE_IDENTIFIER = /^0\d{9}$/
 
 /**
  * Nén và cắt vuông ảnh về kích thước 128x128 JPEG (khoảng 5-8KB).
@@ -55,14 +56,23 @@ export async function resizeImageToBlob(file: File, size = 128, quality = 0.8): 
   })
 }
 
+/** Tên file ảnh không chứa số điện thoại. Identifier là SĐT thì đổi thành member. */
+export function avatarObjectName(identifier = 'user'): string {
+  const safeIdentifier = identifier.replace(/[^a-zA-Z0-9_-]/g, '')
+  const usable = safeIdentifier && !PHONE_IDENTIFIER.test(safeIdentifier) ? safeIdentifier : 'member'
+  const nonce =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}`
+  return `avatar_${usable}_${nonce}.jpg`
+}
+
 /**
  * Tải ảnh đại diện lên Supabase Storage và trả về URL công khai.
- * Tên file đặt theo identifier (vd. số điện thoại hoặc id) + timestamp ngẫu nhiên.
  */
 export async function uploadAvatarToStorage(file: File, identifier = 'user'): Promise<string> {
   const blob = await resizeImageToBlob(file, 128, 0.8)
-  const safeIdentifier = identifier.replace(/[^a-zA-Z0-9_-]/g, '')
-  const fileName = `avatar_${safeIdentifier || 'member'}_${Date.now()}.jpg`
+  const fileName = avatarObjectName(identifier)
 
   const uploadEndpoint = `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${fileName}`
 
@@ -72,7 +82,7 @@ export async function uploadAvatarToStorage(file: File, identifier = 'user'): Pr
       Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       apikey: SUPABASE_ANON_KEY,
       'Content-Type': 'image/jpeg',
-      'x-upsert': 'true',
+      'x-upsert': 'false',
     },
     body: blob,
   })

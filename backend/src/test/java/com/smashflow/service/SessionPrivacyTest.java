@@ -171,4 +171,29 @@ class SessionPrivacyTest {
         assertNull(PhoneMasking.mask(null));
         assertEquals("N/A", PhoneMasking.mask("N/A"));
     }
+
+    @Test
+    @DisplayName("Ảnh có SĐT trong URL: khách và người khác thấy mascot, chính chủ và Host thấy URL gốc")
+    void avatarUrlHidesPhoneFromOthers() {
+        String leaked = "https://example.test/avatar_0912345678_1.jpg";
+        owner.setAvatarUrl(leaked);
+
+        SessionResponse anonymous = service.getSessionDetail(77L, null);
+        SessionResponse otherView = service.getSessionDetail(77L, other);
+        SessionResponse ownerView = service.getSessionDetail(77L, owner);
+        SessionResponse hostView = service.getSessionDetail(77L, host);
+
+        assertEquals("/duck-mascot.png", avatarOf(anonymous, 12L));
+        assertEquals("/duck-mascot.png", avatarOf(otherView, 12L));
+        assertEquals(leaked, avatarOf(ownerView, 12L));
+        assertEquals(leaked, avatarOf(hostView, 12L));
+    }
+
+    private static String avatarOf(SessionResponse res, Long participantId) {
+        return res.getParticipants().stream()
+                .filter(p -> participantId.equals(p.getId()))
+                .findFirst()
+                .orElseThrow()
+                .getAvatarUrl();
+    }
 }

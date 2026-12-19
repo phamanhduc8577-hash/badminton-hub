@@ -38,14 +38,14 @@ public class LeaderboardService {
 
         List<LeaderboardEntry> entries = new ArrayList<>(to - from);
         for (int i = from; i < to; i++) {
-            entries.add(toEntry(ranked.get(i), i + 1));
+            entries.add(toEntry(ranked.get(i), i + 1, currentUser));
         }
 
         LeaderboardEntry me = null;
         if (currentUser != null && currentUser.getId() != null) {
             for (int i = 0; i < ranked.size(); i++) {
                 if (currentUser.getId().equals(ranked.get(i).getId())) {
-                    me = toEntry(ranked.get(i), i + 1);
+                    me = toEntry(ranked.get(i), i + 1, currentUser);
                     break;
                 }
             }
@@ -61,13 +61,13 @@ public class LeaderboardService {
                 .build();
     }
 
-    private LeaderboardEntry toEntry(User u, int rank) {
+    private LeaderboardEntry toEntry(User u, int rank, User viewer) {
         return LeaderboardEntry.builder()
                 .id(u.getId())
                 .fullName(u.getFullName())
                 .phone(maskPhone(u.getPhone()))
                 .gender(u.getGender())
-                .avatarUrl(u.getAvatarUrl())
+                .avatarUrl(PhoneMasking.avatarForViewer(u.getAvatarUrl(), viewer, u.getId()))
                 .sessionsAttended(nz(u.getSessionsAttended()))
                 .winCount(nz(u.getWinCount()))
                 .lossCount(nz(u.getLossCount()))

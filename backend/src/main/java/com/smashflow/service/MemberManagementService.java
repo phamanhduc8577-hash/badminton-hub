@@ -26,30 +26,27 @@ public class MemberManagementService {
     private final GenderChangeService genderChangeService;
 
     public List<MemberProfileResponse> getAllMembers(User currentUser) {
-        boolean isHost = currentUser != null && currentUser.getRole() == Role.HOST;
         return userRepository.findAllByOrderByCreatedAtDesc()
                 .stream()
                 .filter(u -> !Boolean.TRUE.equals(u.getDeleted()))
-                .map(u -> toResponse(u, isHost))
+                .map(u -> toResponse(u, currentUser))
                 .collect(Collectors.toList());
     }
 
     public List<MemberProfileResponse> getDeletedMembers(User currentUser) {
-        boolean isHost = currentUser != null && currentUser.getRole() == Role.HOST;
         return userRepository.findAllByOrderByCreatedAtDesc()
                 .stream()
                 .filter(u -> Boolean.TRUE.equals(u.getDeleted()))
                 .filter(u -> !Boolean.TRUE.equals(u.getPurged()))
-                .map(u -> toResponse(u, isHost))
+                .map(u -> toResponse(u, currentUser))
                 .collect(Collectors.toList());
     }
 
     public List<MemberProfileResponse> getMembersByType(MembershipType type, User currentUser) {
-        boolean isHost = currentUser != null && currentUser.getRole() == Role.HOST;
         return userRepository.findByMembershipType(type)
                 .stream()
                 .filter(u -> !Boolean.TRUE.equals(u.getDeleted()))
-                .map(u -> toResponse(u, isHost))
+                .map(u -> toResponse(u, currentUser))
                 .collect(Collectors.toList());
     }
 
@@ -328,7 +325,25 @@ public class MemberManagementService {
         return java.util.Map.of("success", true, "message", "Đã dọn sạch ca sân, trận đấu và lịch sử, bảo lưu toàn bộ tài khoản thành viên thật!");
     }
 
+    private static String memberAvatar(User u, User viewer, boolean isHost) {
+        String fallback = u.getRole() == Role.HOST ? "/duck-host-sassy.png" : "/duck-mascot.png";
+        String avatarUrl = u.getAvatarUrl() != null ? u.getAvatarUrl() : fallback;
+        if (isHost) {
+            return avatarUrl;
+        }
+        return PhoneMasking.avatarForViewer(avatarUrl, viewer, u.getId());
+    }
+
+    private MemberProfileResponse toResponse(User u, User viewer) {
+        boolean isHost = viewer != null && viewer.getRole() == Role.HOST;
+        return toResponse(u, isHost, viewer);
+    }
+
     private MemberProfileResponse toResponse(User u, boolean isHost) {
+        return toResponse(u, isHost, null);
+    }
+
+    private MemberProfileResponse toResponse(User u, boolean isHost, User viewer) {
         int attended = u.getSessionsAttended() != null ? u.getSessionsAttended() : 0;
         if (attended == 0 && ((u.getWinCount() != null && u.getWinCount() > 0) || (u.getLossCount() != null && u.getLossCount() > 0))) {
             attended = 1;
@@ -340,7 +355,7 @@ public class MemberManagementService {
                 .gender(u.getGender())
                 .role(u.getRole())
                 .membershipType(u.getMembershipType() != null ? u.getMembershipType() : MembershipType.CASUAL)
-                .avatarUrl(u.getAvatarUrl() != null ? u.getAvatarUrl() : (u.getRole() == Role.HOST ? "/duck-host-sassy.png" : "/duck-mascot.png"))
+                .avatarUrl(memberAvatar(u, viewer, isHost))
                 .sessionsAttended(attended)
                 .winCount(u.getWinCount() != null ? u.getWinCount() : 0)
                 .lossCount(u.getLossCount() != null ? u.getLossCount() : 0)

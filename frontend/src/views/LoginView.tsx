@@ -88,7 +88,7 @@ export const LoginView: React.FC = () => {
     setAvatarUrl(tempPreview)
 
     try {
-      const publicUrl = await uploadAvatarToStorage(file, phone.trim() || 'register')
+      const publicUrl = await uploadAvatarToStorage(file, 'register')
       setAvatarUrl(publicUrl)
     } catch (err: any) {
       setError(err?.message || 'Không thể tải ảnh lên Supabase Storage')

@@ -108,7 +108,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     setAvatarUrl(tempPreview)
 
     try {
-      const publicUrl = await uploadAvatarToStorage(file, user.phone || `user_${user.id}`)
+      const publicUrl = await uploadAvatarToStorage(file, `user_${user.id}`)
       setAvatarUrl(publicUrl)
     } catch (err: any) {
       setError(err?.message || 'Không thể tải ảnh lên Supabase Storage')
