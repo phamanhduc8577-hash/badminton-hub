@@ -13,7 +13,7 @@ import {
   UserCheck,
   Settings,
 } from 'lucide-react'
-import { useAuthStore } from '../store/useAuthStore'
+import { useAuthStore, isSessionIdle } from '../store/useAuthStore'
 import { api } from '../lib/api'
 import { LoyaltyReward } from '../types'
 import { DuckMascot } from './DuckMascot'
@@ -28,9 +28,15 @@ export const Layout: React.FC = () => {
   const queryClient = useQueryClient()
   const [showProfileModal, setShowProfileModal] = useState(false)
 
-  // Auto-sync fresh profile on app load if token exists
+  // Hỏi server khi mở app / quay lại tab: token bị từ chối thì interceptor 401 đăng xuất ngay.
   useEffect(() => {
-    if (token) {
+    if (!token) return
+    const syncProfile = () => {
+      const current = localStorage.getItem('smashflow_token')
+      if (!current || isSessionIdle()) {
+        useAuthStore.getState().logout()
+        return
+      }
       api
         .get('/auth/me')
         .then((res) => {
@@ -40,7 +46,17 @@ export const Layout: React.FC = () => {
         })
         .catch(() => {})
     }
-  }, [token])
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncProfile()
+    }
+    syncProfile()
+    window.addEventListener('focus', syncProfile)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', syncProfile)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [token, setAuth])
 
   // Tải sẵn JS + dữ liệu BXH/thành viên ngay khi đã đăng nhập.
   // size 30 và page 0 khớp trang mặc định của LeaderboardView.

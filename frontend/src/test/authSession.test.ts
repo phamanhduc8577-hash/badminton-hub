@@ -1,13 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { useAuthStore, startTokenExpiryWatcher } from '../store/useAuthStore'
+import {
+  useAuthStore,
+  startTokenExpiryWatcher,
+  LAST_ACTIVE_KEY,
+  SESSION_IDLE_MS,
+} from '../store/useAuthStore'
 import { queryClient } from '../lib/queryClient'
 import { buildLoginRedirectUrl, handleUnauthorized, resetLoginRedirectGuard } from '../lib/api'
 
 const user = { id: 1, fullName: 'Host', phone: '1', role: 'HOST', gender: 'MALE' } as any
 
 /** JWT giả (chỉ phần payload có ý nghĩa) */
-const fakeJwt = (expSeconds: number) =>
-  `h.${btoa(JSON.stringify({ sub: '1', exp: expSeconds })).replace(/=+$/, '')}.s`
+const fakeJwt = (expSeconds: number, iatSeconds?: number) =>
+  `h.${btoa(JSON.stringify({ sub: '1', exp: expSeconds, ...(iatSeconds != null ? { iat: iatSeconds } : {}) })).replace(/=+$/, '')}.s`
 
 const unauthorized = (withAuthHeader: boolean) => ({
   response: { status: 401, data: {} },
@@ -29,6 +34,7 @@ describe('đăng xuất xóa dữ liệu tạm', () => {
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
     expect(useAuthStore.getState().user).toBeNull()
     expect(localStorage.getItem('smashflow_token')).toBeNull()
+    expect(localStorage.getItem(LAST_ACTIVE_KEY)).toBeNull()
   })
 
   it('token hết hạn được phát hiện khi quay lại app → tự đăng xuất', () => {
@@ -43,6 +49,38 @@ describe('đăng xuất xóa dữ liệu tạm', () => {
   it('token còn hạn thì giữ nguyên', () => {
     const token = fakeJwt(Math.floor(Date.now() / 1000) + 3600)
     useAuthStore.getState().setAuth(user, token)
+    const stop = startTokenExpiryWatcher(60_000)
+    window.dispatchEvent(new Event('focus'))
+    expect(useAuthStore.getState().token).toBe(token)
+    stop()
+  })
+
+  it('không dùng app quá 1 ngày → tự đăng xuất dù token JWT còn hạn', () => {
+    const token = fakeJwt(Math.floor(Date.now() / 1000) + 7 * 24 * 3600)
+    useAuthStore.getState().setAuth(user, token)
+    localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now() - SESSION_IDLE_MS - 1000))
+    queryClient.setQueryData(['members'], [1])
+    const stop = startTokenExpiryWatcher(60_000)
+    expect(useAuthStore.getState().token).toBeNull()
+    expect(queryClient.getQueryData(['members'])).toBeUndefined()
+    expect(localStorage.getItem(LAST_ACTIVE_KEY)).toBeNull()
+    stop()
+  })
+
+  it('phiên cũ chưa có mốc idle, login quá 1 ngày → đăng xuất', () => {
+    const nowSec = Math.floor(Date.now() / 1000)
+    const token = fakeJwt(nowSec + 7 * 24 * 3600, nowSec - 2 * 24 * 3600)
+    useAuthStore.getState().setAuth(user, token)
+    localStorage.removeItem(LAST_ACTIVE_KEY)
+    const stop = startTokenExpiryWatcher(60_000)
+    expect(useAuthStore.getState().token).toBeNull()
+    stop()
+  })
+
+  it('còn dùng trong 1 ngày thì giữ phiên', () => {
+    const token = fakeJwt(Math.floor(Date.now() / 1000) + 7 * 24 * 3600)
+    useAuthStore.getState().setAuth(user, token)
+    localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 60 * 60 * 1000))
     const stop = startTokenExpiryWatcher(60_000)
     window.dispatchEvent(new Event('focus'))
     expect(useAuthStore.getState().token).toBe(token)

@@ -31,7 +31,7 @@ export const RequireHost: React.FC<{ children: React.ReactNode }> = ({ children 
 }
 
 function App() {
-  // Token hết hạn khi đang mở app → tự đăng xuất (kiểm tra mỗi phút và khi quay lại app)
+  // Token hết hạn hoặc không dùng app quá 1 ngày → tự đăng xuất (mỗi phút và khi quay lại app)
   useEffect(() => startTokenExpiryWatcher(), [])
 
   return (
